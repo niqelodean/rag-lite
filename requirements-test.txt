@@ -1,0 +1,5 @@
+# Lightweight set used by CI. The unit tests inject a fake embedder, so they
+# do not need sentence-transformers or torch. Pins match requirements.txt.
+numpy==2.5.4
+rank-bm25==0.2.2
+pytest>=8.0

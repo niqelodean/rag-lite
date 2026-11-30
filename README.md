@@ -1,5 +1,5 @@
 # FastAPI Docs RAG
-A small retrieval-augmented generation app for asking questions about the FastAPI documentation. It downloads the official English Markdown docs, splits them into chunks, ranks passages with BM25, and can send the retrieved passages to a local Ollama model.
+A small retrieval-augmented generation app for asking questions about the FastAPI documentation. It downloads the official English Markdown docs, splits them into chunks, ranks passages with hybrid BM25 + embedding search, and can send the retrieved passages to a local Ollama model.
 
 The FastAPI server and model run locally. The browser UI loads the Marked.js Markdown renderer from jsDelivr, so the UI needs internet access to render formatted answers. Ingestion also needs internet access to download docs.
 
@@ -7,10 +7,10 @@ The FastAPI server and model run locally. The browser UI loads the Marked.js Mar
 
 1. `ingest.py` downloads Markdown under `docs/en/docs/` from the FastAPI repository. The default is pinned to commit `05e6df7e906c3decba377c37548019973f40bf15`; pass `--ref <git-ref-or-sha>` to choose another revision.
 2. `chunk.py` splits documents at `##` and `###` headings and breaks long sections at paragraph boundaries. It skips release notes and `reference/` stubs.
-3. `retrieve.py` builds an in-memory BM25 index from `data/chunks.json`, removes common stopwords, and returns up to `k` passages with scores at or above `MIN_SCORE` (currently `1.0`).
+3. `retrieve.py` ranks `data/chunks.json` two ways and fuses the results. BM25 keyword ranking removes common stopwords and drops scores below `MIN_SCORE` (currently `1.0`). Embedding ranking uses `all-MiniLM-L6-v2` cosine similarity and drops similarities at or below `MIN_SIMILARITY` (currently `0.0`). Reciprocal Rank Fusion combines both rankings, then up to `k` passages are returned, preferring one per source. Embeddings are cached in `data/embeddings.npz` and rebuilt automatically when the chunks or model change. The first run downloads the embedding model from Hugging Face.
 4. `/ask` sends the retrieved passages to Ollama (`lfm3:1.7b` by default). The prompt asks the model to answer from those passages and cite their source paths.
 
-If retrieval returns no passages, `/ask` returns `Not found in the docs.` with an empty source list. When passages are found, the model is prompted to use the supplied context; this instruction does not guarantee answer accuracy or valid citations.
+If retrieval returns no passages, `/ask` returns `Not found in the docs.` with an empty source list. Because embedding similarity is rarely exactly zero, hybrid search returns passages for most queries, so this fallback now triggers only for queries with no meaningful words or an unusually high `MIN_SIMILARITY`. Run `python eval/similarity_report.py` to see whether a cutoff can separate answerable from unanswerable questions. When passages are found, the model is prompted to use the supplied context; this instruction does not guarantee answer accuracy or valid citations.
 
 ## Requirements
 
@@ -71,7 +71,7 @@ Open the UI at [http://127.0.0.1:8000/](http://127.0.0.1:8000/) or the interacti
 
 ### `GET /search`
 
-Searches the local BM25 index. `q` is required; `k` is optional and defaults to `3`. Results include the passage text, source path, heading, and score. A query may return fewer than `k` results if too few passages meet `MIN_SCORE`.
+Searches the local hybrid index. `q` is required; `k` is optional and defaults to `3`. Results include the passage text, source path, heading, and score. The score is a Reciprocal Rank Fusion score (roughly 0.016 to 0.033), not a BM25 score. A query may return fewer than `k` results if too few passages pass the `MIN_SCORE` and `MIN_SIMILARITY` filters.
 
 ```bash
 curl "http://127.0.0.1:8000/search?q=path+parameters&k=3"
@@ -100,7 +100,7 @@ python eval/runeval.py
 
 The checker confirms expected sources are indexed, each evidence term appears in at least one expected-source chunk (multi-word terms must be contiguous phrases), evidence terms are not overly generic, and refusal topic terms are absent from documentation chunks. It also checks categories and verification metadata. Questions are currently marked unverified; only set `verified` to true after a person reviews the question and labels, and then provide `verified_by` and an ISO-8601 `verified_at` timestamp.
 
-The stored retrieval baseline at `k=5` and `MIN_SCORE=1.0` is:
+The stored retrieval baseline below was recorded with BM25 only (`k=5`, `MIN_SCORE=1.0`), before hybrid search was added. Re-run `python eval/runeval.py` to measure hybrid search against it, and record the new numbers alongside these. Note that `post_min_score_top` is now an RRF score and no longer comparable with the BM25 `raw_top_score`:
 
 | Metric | Score |
 | --- | ---: |
@@ -122,7 +122,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The tests use small fixtures and do not require downloaded docs, internet access, or Ollama.
+The tests use small fixtures and a fake embedder, so they do not require downloaded docs, the embedding model, internet access, or Ollama. CI installs only `requirements-test.txt` (numpy, rank-bm25, pytest), which skips torch.
 
 ## Project files
 
@@ -133,19 +133,22 @@ rag-lite/
 ├── index.html              # Browser UI
 ├── ingest.py               # Pinned FastAPI docs downloader
 ├── main.py                 # FastAPI app and routes
-├── retrieve.py             # Tokenization and BM25 search
+├── retrieve.py             # Tokenization, BM25 + embedding search, RRF fusion
 ├── eval/
 │   ├── questions.json      # Evaluation question set
 │   ├── check_questions.py  # Question/corpus validation
 │   ├── runeval.py          # Retrieval evaluation
+│   ├── similarity_report.py # Embedding similarity: answerable vs refuse
 │   └── baseline-v1.txt     # Recorded results and corpus fingerprints
 ├── scripts/                # Search and corpus inspection helpers
 ├── tests/                  # Chunking, retrieval, and evaluation tests
 ├── requirements.txt
 ├── requirements-dev.txt
+├── requirements-test.txt   # Lightweight set CI installs
 └── data/                   # Generated locally; ignored by Git
     ├── docs/
-    └── chunks.json
+    ├── chunks.json
+    └── embeddings.npz      # Cached embeddings; rebuilt automatically
 ```
 
 ## License

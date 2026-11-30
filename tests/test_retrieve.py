@@ -1,9 +1,37 @@
 import json
+import zlib
 
+import numpy as np
 import pytest
 
 import retrieve
-from retrieve import Retriever, tokenize
+from retrieve import RRF_K, Retriever, tokenize
+
+
+# --- test embedder ----------------------------------------------------------
+
+class BagOfWordsEmbedder:
+    """Tiny deterministic stand-in for the real model: one dimension per word.
+
+    `synonyms` maps a word to another word, so a query can be "semantically"
+    close to a chunk it shares no keywords with. Counts how often it is asked
+    to encode, so tests can check the embedding cache.
+    """
+
+    def __init__(self, name="bag-of-words", synonyms=None, dim=512):
+        self.name = name
+        self.synonyms = synonyms or {}
+        self.dim = dim
+        self.calls = 0
+
+    def encode(self, texts):
+        self.calls += 1
+        vectors = np.zeros((len(texts), self.dim), dtype=np.float32)
+        for row, text in enumerate(texts):
+            for word in tokenize(text):
+                word = self.synonyms.get(word, word)
+                vectors[row, zlib.crc32(word.encode("utf-8")) % self.dim] += 1.0
+        return vectors
 
 
 # --- tokenize --------------------------------------------------------------
@@ -48,17 +76,26 @@ CHUNKS = [
 ]
 
 
-@pytest.fixture
-def retriever(tmp_path):
-    path = tmp_path / "chunks.json"
+def write_chunks(path, chunks=CHUNKS):
     path.write_text(
         json.dumps([
             {"source": source, "heading": heading, "text": text}
-            for source, heading, text in CHUNKS
+            for source, heading, text in chunks
         ]),
         encoding="utf-8",
     )
-    return Retriever(str(path))
+
+
+@pytest.fixture
+def chunks_path(tmp_path):
+    path = tmp_path / "chunks.json"
+    write_chunks(path)
+    return path
+
+
+@pytest.fixture
+def retriever(chunks_path):
+    return Retriever(str(chunks_path), embedder=BagOfWordsEmbedder())
 
 
 def test_most_relevant_chunk_is_ranked_first(retriever):
@@ -95,14 +132,22 @@ def test_non_positive_k_returns_nothing(retriever, k):
     assert retriever.search("path parameters", k=k) == []
 
 
-def test_query_with_no_matching_words_returns_nothing(retriever):
+def test_query_unrelated_to_every_chunk_returns_nothing(retriever):
+    # No keyword overlap and no semantic similarity: both rankers drop it.
     assert retriever.search("kubernetes") == []
 
 
-def test_min_score_filters_weak_matches(retriever, monkeypatch):
+def test_min_score_and_min_similarity_filter_weak_matches(retriever, monkeypatch):
     assert retriever.search("path parameters")  # sanity: matches by default
     monkeypatch.setattr(retrieve, "MIN_SCORE", 1000.0)
+    monkeypatch.setattr(retrieve, "MIN_SIMILARITY", 1.1)
     assert retriever.search("path parameters") == []
+
+
+def test_min_score_only_removes_the_keyword_side(retriever, monkeypatch):
+    monkeypatch.setattr(retrieve, "MIN_SCORE", 1000.0)
+    # Semantic similarity still finds the chunk even though BM25 is filtered out.
+    assert retriever.search("path parameters")[0]["source"] == "tutorial/path-params.md"
 
 
 def test_missing_heading_defaults_to_empty_string(tmp_path):
@@ -113,6 +158,120 @@ def test_missing_heading_defaults_to_empty_string(tmp_path):
     ]
     path.write_text(json.dumps(chunks), encoding="utf-8")
 
-    result = Retriever(str(path)).search("cors")[0]
+    result = Retriever(str(path), embedder=BagOfWordsEmbedder()).search("cors")[0]
 
     assert result["heading"] == ""
+
+
+# --- hybrid behaviour -------------------------------------------------------
+
+def test_semantic_match_finds_chunk_with_no_shared_keywords(chunks_path):
+    # "header" never appears in the chunk ("headers" does), so BM25 alone fails.
+    query = "add a custom header"
+    plain = Retriever(str(chunks_path), embedder=BagOfWordsEmbedder())
+    assert plain.raw_scores(query)[0][1] == 0.0
+    assert plain.search(query) == []
+
+    semantic = Retriever(
+        str(chunks_path),
+        embedder=BagOfWordsEmbedder(name="synonyms", synonyms={"header": "headers"}),
+    )
+    assert semantic.search(query)[0]["source"] == "advanced/response-headers.md"
+
+
+def test_chunk_ranked_by_both_rankers_gets_both_rrf_contributions(retriever):
+    # Only the CORS chunk matches "cors" by keyword AND by similarity, both at rank 1.
+    result = retriever.search("cors")[0]
+    assert result["score"] == pytest.approx(2.0 / (RRF_K + 1))
+
+
+def test_chunk_ranked_by_one_ranker_gets_one_contribution(chunks_path, monkeypatch):
+    monkeypatch.setattr(retrieve, "MIN_SCORE", 1000.0)  # keyword side off
+    result = Retriever(str(chunks_path), embedder=BagOfWordsEmbedder()).search("cors")[0]
+    assert result["score"] == pytest.approx(1.0 / (RRF_K + 1))
+
+
+def test_one_chunk_per_source_is_preferred(tmp_path):
+    path = tmp_path / "chunks.json"
+    write_chunks(path, [
+        ("a.md", "A1", "cors middleware origins"),
+        ("a.md", "A2", "cors middleware credentials"),
+        ("b.md", "B1", "cors browsers"),
+    ])
+    results = Retriever(str(path), embedder=BagOfWordsEmbedder()).search("cors middleware", k=2)
+    assert [r["source"] for r in results] == ["a.md", "b.md"]
+
+
+# --- embedding cache --------------------------------------------------------
+
+def test_cache_is_written_next_to_the_chunks_file(tmp_path, chunks_path):
+    Retriever(str(chunks_path), embedder=BagOfWordsEmbedder())
+    assert (tmp_path / "embeddings.npz").exists()
+
+
+def test_cache_is_reused_when_nothing_changed(chunks_path):
+    first = BagOfWordsEmbedder()
+    Retriever(str(chunks_path), embedder=first)
+    assert first.calls == 1  # encoded all chunks once
+
+    second = BagOfWordsEmbedder()
+    Retriever(str(chunks_path), embedder=second)
+    assert second.calls == 0  # loaded from cache, nothing encoded
+
+
+def test_cache_is_rebuilt_when_chunk_text_changes(tmp_path, chunks_path):
+    Retriever(str(chunks_path), embedder=BagOfWordsEmbedder())
+
+    edited = list(CHUNKS)
+    edited[0] = (edited[0][0], edited[0][1], "Completely different text about kubernetes")
+    write_chunks(chunks_path, edited)
+
+    embedder = BagOfWordsEmbedder()
+    rebuilt = Retriever(str(chunks_path), embedder=embedder)
+
+    assert embedder.calls == 1
+    assert rebuilt.search("kubernetes")[0]["source"] == "tutorial/path-params.md"
+
+
+def test_cache_with_wrong_number_of_chunks_never_causes_index_errors(chunks_path):
+    Retriever(str(chunks_path), embedder=BagOfWordsEmbedder())  # caches 8 chunks
+
+    write_chunks(chunks_path, CHUNKS[:3])  # re-chunked: only 3 now
+    rebuilt = Retriever(str(chunks_path), embedder=BagOfWordsEmbedder())
+
+    assert rebuilt.embeddings.shape[0] == 3
+    assert rebuilt.search("path parameters")[0]["source"] == "tutorial/path-params.md"
+
+
+def test_cache_is_rebuilt_when_the_model_changes(chunks_path):
+    Retriever(str(chunks_path), embedder=BagOfWordsEmbedder(name="model-a"))
+
+    other = BagOfWordsEmbedder(name="model-b")
+    Retriever(str(chunks_path), embedder=other)
+
+    assert other.calls == 1
+
+
+def test_corrupt_cache_file_is_ignored_and_rebuilt(tmp_path, chunks_path):
+    (tmp_path / "embeddings.npz").write_bytes(b"this is not a numpy file")
+
+    embedder = BagOfWordsEmbedder()
+    retriever = Retriever(str(chunks_path), embedder=embedder)
+
+    assert embedder.calls == 1
+    assert retriever.search("cors")[0]["source"] == "tutorial/cors.md"
+
+
+def test_custom_cache_path_is_respected(tmp_path, chunks_path):
+    custom = tmp_path / "elsewhere.npz"
+    Retriever(str(chunks_path), embedder=BagOfWordsEmbedder(), cache_path=str(custom))
+    assert custom.exists()
+    assert not (tmp_path / "embeddings.npz").exists()
+
+
+def test_raw_scores_are_bm25_only_and_sorted(retriever):
+    ranked = retriever.raw_scores("path parameters")
+    scores = [s for _, s in ranked]
+    assert scores == sorted(scores, reverse=True)
+    assert retriever.chunks[ranked[0][0]]["source"] == "tutorial/path-params.md"
+    assert retriever.raw_scores("how do I") == []
