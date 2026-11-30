@@ -100,16 +100,36 @@ python eval/runeval.py
 
 The checker confirms expected sources are indexed, each evidence term appears in at least one expected-source chunk (multi-word terms must be contiguous phrases), evidence terms are not overly generic, and refusal topic terms are absent from documentation chunks. It also checks categories and verification metadata. Questions are currently marked unverified; only set `verified` to true after a person reviews the question and labels, and then provide `verified_by` and an ISO-8601 `verified_at` timestamp.
 
-The stored retrieval baseline below was recorded with BM25 only (`k=5`, `MIN_SCORE=1.0`), before hybrid search was added. Re-run `python eval/runeval.py` to measure hybrid search against it, and record the new numbers alongside these. Note that `post_min_score_top` is now an RRF score and no longer comparable with the BM25 `raw_top_score`:
+Results on the 42 answerable questions at `k=5`, comparing the BM25-only baseline (`eval/baseline-v1.txt`) with hybrid BM25 + embedding search. Both runs use the same questions and the same corpus.
 
-| Metric | Score |
-| --- | ---: |
-| Hit @ 1 | 0.52 |
-| Hit @ 3 | 0.79 |
-| Hit @ 5 | 0.81 |
-| MRR | 0.64 |
-| Recall @ 5 | 0.71 |
-| Evidence @ 5 | 0.69 |
+| Metric | BM25 | Hybrid | Change |
+| --- | ---: | ---: | ---: |
+| Hit @ 1 | 0.52 | 0.62 | +0.10 |
+| Hit @ 3 | 0.79 | 0.86 | +0.07 |
+| Hit @ 5 | 0.81 | 0.95 | +0.14 |
+| MRR | 0.64 | 0.74 | +0.10 |
+| Recall @ 5 | 0.71 | 0.89 | +0.18 |
+| Evidence @ 5 | 0.69 | 0.69 | 0.00 |
+| Questions missed at Hit @ 5 | 8 | 2 | -6 |
+
+By category (BM25 → hybrid):
+
+| Category | n | Hit @ 1 | Hit @ 5 | MRR | Evidence @ 5 |
+| --- | ---: | :---: | :---: | :---: | :---: |
+| single_fact | 18 | 0.56 → 0.72 | 0.94 → 1.00 | 0.70 → 0.82 | 0.72 → 0.72 |
+| multi_chunk | 6 | 0.50 → 0.50 | 0.83 → 1.00 | 0.64 → 0.72 | 0.50 → 0.33 |
+| paraphrase | 6 | 0.33 → 0.33 | 0.33 → 0.83 | 0.33 → 0.48 | 0.33 → 0.67 |
+| rare_term | 6 | 0.83 → 0.67 | 1.00 → 1.00 | 0.92 → 0.83 | 1.00 → 1.00 |
+| ambiguous_or_short | 6 | 0.33 → 0.67 | 0.67 → 0.83 | 0.47 → 0.70 | 0.83 → 0.67 |
+
+How to read this:
+
+- Hybrid search helps most where BM25 is weakest: paraphrased questions (Hit @ 5 from 0.33 to 0.83) and short or ambiguous ones.
+- On rare exact terms BM25 was already perfect at Hit @ 5, and hybrid keeps that. Hit @ 1 slipped from 0.83 to 0.67, which is one question moving from rank 1 to rank 2 after fusion.
+- Evidence @ 5 did not improve overall and dropped for `multi_chunk` and `ambiguous_or_short`. The right file is found more often, but the chunk containing the evidence terms is not always in the top 5. This has not been investigated yet.
+- The sample is small. Each category has 6 questions (one question is about 0.17), and the labels are not yet hand-verified, so treat per-category differences as indicative, not conclusive.
+- Refusal is unchanged. Hybrid search returns passages for every refusal question (`empty_rate = 0.0`), and the embedding similarity of refusal questions overlaps the answerable ones (`python eval/similarity_report.py`). A score cutoff cannot separate them, so refusal has to be decided later in the pipeline.
+- `post_min_score_top` is now a Reciprocal Rank Fusion score and is not comparable with the BM25 `raw_top_score`.
 
 Refusal queries are reported separately with each raw top score and the raw minimum, median, and maximum, before `MIN_SCORE` filtering. These metrics measure retrieval only; they do not measure generated answer quality, citation accuracy, or actual refusal behavior.
 
