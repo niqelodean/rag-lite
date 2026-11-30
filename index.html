@@ -3,136 +3,517 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FastAPI Docs RAG</title>
-    <!-- We include marked.js so the LLM's markdown (code blocks, bold text) renders nicely -->
+    <meta name="color-scheme" content="light dark">
+    <title>rag-lite · FastAPI Docs</title>
+    <script>
+        try {
+            const savedTheme = localStorage.getItem("rag-lite-theme");
+            if (savedTheme === "light" || savedTheme === "dark") {
+                document.documentElement.dataset.theme = savedTheme;
+            }
+        } catch (_) {
+            // Keep the system theme when browser storage is unavailable.
+        }
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <style>
+        :root {
+            color-scheme: light;
+            --page: #f4f7f5;
+            --surface: #ffffff;
+            --surface-raised: #f8faf9;
+            --text: #18231e;
+            --muted: #64736b;
+            --border: #dce5df;
+            --accent: #087f5b;
+            --accent-hover: #066b4d;
+            --accent-soft: #e6f5ee;
+            --focus: #10a875;
+            --code-bg: #eef3f0;
+            --shadow: 0 18px 50px rgba(25, 54, 39, 0.08);
+        }
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --page: #101713;
+            --surface: #19221d;
+            --surface-raised: #202b25;
+            --text: #e8f0eb;
+            --muted: #a1b0a7;
+            --border: #34423a;
+            --accent: #59d6a1;
+            --accent-hover: #79e5b7;
+            --accent-soft: #203b2e;
+            --focus: #7be6b8;
+            --code-bg: #111a15;
+            --shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme]) {
+                color-scheme: dark;
+                --page: #101713;
+                --surface: #19221d;
+                --surface-raised: #202b25;
+                --text: #e8f0eb;
+                --muted: #a1b0a7;
+                --border: #34423a;
+                --accent: #59d6a1;
+                --accent-hover: #79e5b7;
+                --accent-soft: #203b2e;
+                --focus: #7be6b8;
+                --code-bg: #111a15;
+                --shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
+            }
+        }
+        * { box-sizing: border-box; }
         body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 36px 20px 56px;
+            background: var(--page);
+            color: var(--text);
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: #f4f4f9;
-            color: #333;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 40px 20px;
+            line-height: 1.55;
+            transition: background-color 160ms ease, color 160ms ease;
         }
-        h1 { color: #059669; }
-        .container {
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-        .input-group {
+        button, input { font: inherit; }
+        .app-shell { width: min(100%, 820px); margin: 0 auto; }
+        .topbar {
             display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 24px;
         }
-        input[type="text"] {
-            flex: 1;
-            padding: 12px;
-            font-size: 16px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            outline: none;
+        .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .brand-mark {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            place-items: center;
+            border-radius: 13px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 21px;
+            font-weight: 800;
         }
-        input[type="text"]:focus { border-color: #059669; }
-        button {
-            padding: 12px 24px;
-            font-size: 16px;
-            background-color: #059669;
-            color: white;
-            border: none;
-            border-radius: 6px;
+        .brand h1 { margin: 0; font-size: 18px; line-height: 1.2; letter-spacing: -0.02em; }
+        .brand p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+        .theme-control { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+        .theme-switch {
+            position: relative;
+            width: 44px;
+            height: 26px;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--surface-raised);
             cursor: pointer;
-            font-weight: bold;
         }
-        button:disabled { background-color: #9ca3af; cursor: not-allowed; }
-        #answer-box {
+        .theme-switch::after {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--muted);
+            content: "";
+            transition: transform 160ms ease, background-color 160ms ease;
+        }
+        .theme-switch[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+        .theme-switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--accent); }
+        .theme-switch:focus-visible, .ask-button:focus-visible, .question-input:focus-visible {
+            outline: 3px solid var(--focus);
+            outline-offset: 3px;
+        }
+        .card {
+            overflow: hidden;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+        .intro { padding: 34px 36px 28px; }
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0 0 12px;
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 750;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+        }
+        .eyebrow::before { width: 7px; height: 7px; border-radius: 50%; background: currentColor; content: ""; }
+        .intro h2 { margin: 0; font-size: clamp(25px, 5vw, 34px); line-height: 1.15; letter-spacing: -0.035em; }
+        .intro-copy { max-width: 590px; margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+        .tag { padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 600; }
+        .ask-form { display: flex; gap: 10px; padding: 0 36px 30px; }
+        .question-input {
+            width: 100%;
+            min-width: 0;
+            height: 50px;
+            padding: 0 15px;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            background: var(--surface-raised);
+            color: var(--text);
+        }
+        .question-input::placeholder { color: var(--muted); opacity: 0.8; }
+        .ask-button {
+            display: inline-flex;
+            height: 50px;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            padding: 0 20px;
+            border: 0;
+            border-radius: 11px;
+            background: var(--accent);
+            color: #fff;
+            cursor: pointer;
+            font-weight: 700;
+            transition: background-color 140ms ease, transform 140ms ease;
+        }
+        :root[data-theme="dark"] .ask-button { color: #102017; }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme]) .ask-button { color: #102017; } }
+        .ask-button:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+        .ask-button:disabled { cursor: wait; opacity: 0.68; }
+        .button-arrow { font-size: 18px; line-height: 1; }
+        .results { border-top: 1px solid var(--border); }
+        .loading {
             display: none;
-            margin-top: 20px;
-            padding: 20px;
-            background: #ecfdf5;
-            border-left: 4px solid #059669;
-            border-radius: 4px;
-            line-height: 1.6;
-        }
-        #sources {
-            margin-top: 15px;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 28px 0;
+            padding: 14px 16px;
+            border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+            border-radius: 12px;
+            background: var(--accent-soft);
+            color: var(--text);
             font-size: 14px;
-            color: #666;
-            font-family: monospace;
+            font-weight: 650;
         }
-        #loading { display: none; color: #059669; font-weight: bold; margin-top: 10px; }
-        pre { background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 6px; overflow-x: auto; }
-        code { font-family: monospace; }
+        .loading[aria-hidden="false"] { display: flex; }
+        .loading-dot {
+            width: 10px;
+            height: 10px;
+            flex: 0 0 10px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent);
+            animation: pulse 1.3s ease-in-out infinite;
+        }
+        @keyframes pulse { 50% { opacity: 0.45; transform: scale(0.82); } }
+        .result-content { display: none; padding: 26px 36px 30px; }
+        .result-content.is-visible { display: block; }
+        .answer-label, .sources-label { margin: 0 0 10px; color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: 0.09em; text-transform: uppercase; }
+        .answer { overflow-wrap: anywhere; font-size: 15px; }
+        .answer > :first-child { margin-top: 0; }
+        .answer > :last-child { margin-bottom: 0; }
+        .answer h1, .answer h2, .answer h3 { margin: 1.25em 0 0.5em; line-height: 1.25; }
+        .answer p { margin: 0.7em 0; }
+        .answer ul, .answer ol { padding-left: 1.4em; }
+        .answer a { color: var(--accent); }
+        .answer code { padding: 0.12em 0.35em; border-radius: 5px; background: var(--code-bg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+        .answer pre { overflow-x: auto; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--code-bg); }
+        .answer pre code { padding: 0; background: transparent; }
+        .sources { display: none; margin-top: 25px; padding-top: 18px; border-top: 1px solid var(--border); }
+        .sources.has-sources { display: block; }
+        .sources-list { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+        .sources-list li { max-width: 100%; padding: 5px 9px; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-raised); color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+        .error { color: #c2413b; }
+        :root[data-theme="dark"] .error { color: #ff938a; }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme]) .error { color: #ff938a; } }
+        .footer { padding: 15px 20px 0; color: var(--muted); text-align: center; font-size: 12px; }
+        @media (max-width: 600px) {
+            body { padding: 22px 13px 36px; }
+            .topbar { margin-bottom: 17px; }
+            .brand p { max-width: 190px; }
+            .theme-control span { display: none; }
+            .intro { padding: 27px 22px 22px; }
+            .ask-form { flex-direction: column; padding: 0 22px 24px; }
+            .ask-button { width: 100%; }
+            .loading { margin: 16px 16px 0; }
+            .result-content { padding: 23px 22px 26px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
     </style>
 </head>
 <body>
+    <main class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">r</span>
+                <div>
+                    <h1>rag-lite</h1>
+                    <p>Local FastAPI documentation assistant</p>
+                </div>
+            </div>
+            <div class="theme-control">
+                <span id="theme-label">Dark mode</span>
+                <button class="theme-switch" id="theme-switch" type="button" role="switch" aria-labelledby="theme-label" aria-checked="false"></button>
+            </div>
+        </header>
 
-    <h1>FastAPI Docs RAG</h1>
-    <div class="container">
-        <p>Ask a question about FastAPI. The system will search the local docs and answer using LFM3.</p>
-        
-        <form id="ask-form" class="input-group">
-            <input type="text" id="question" placeholder="e.g., How do I declare a path parameter?" required>
-            <button type="submit" id="submit-btn">Ask</button>
-        </form>
+        <section class="card" aria-labelledby="page-title">
+            <div class="intro">
+                <p class="eyebrow">Ask the docs</p>
+                <h2 id="page-title">FastAPI answers, from the source.</h2>
+                <p class="intro-copy">Ask a question about FastAPI. rag-lite searches the local documentation and uses Ollama with LFM3 to answer from the retrieved passages.</p>
+                <div class="tags" aria-label="Project technologies">
+                    <span class="tag">FastAPI docs</span>
+                    <span class="tag">Hybrid search</span>
+                    <span class="tag">Local Ollama</span>
+                </div>
+            </div>
 
-        <div id="loading">Searching docs and generating answer... (Thinking... this can take a minute or two)</div>
+            <form class="ask-form" id="ask-form">
+                <input class="question-input" id="question" name="question" type="text" placeholder="e.g. How do I declare a path parameter?" aria-label="Your FastAPI question" autocomplete="off" required>
+                <button class="ask-button" id="submit-btn" type="submit">
+                    <span>Ask</span><span class="button-arrow" aria-hidden="true">→</span>
+                </button>
+            </form>
 
-        <div id="answer-box">
-            <div id="answer-content"></div>
-            <div id="sources"></div>
-        </div>
-    </div>
+            <section class="results" aria-label="Answer and sources">
+                <div class="loading" id="loading" role="status" aria-live="polite" aria-hidden="true">
+                    <span class="loading-dot" aria-hidden="true"></span>
+                    <span>Thinking, searching the docs. This may take a while. The answer will appear here as soon as it starts.</span>
+                </div>
+                <div class="result-content" id="result-content">
+                    <p class="answer-label">Answer</p>
+                    <div class="answer" id="answer-content"></div>
+                    <div class="sources" id="sources">
+                        <p class="sources-label">Sources retrieved</p>
+                        <ul class="sources-list" id="sources-list"></ul>
+                    </div>
+                </div>
+            </section>
+        </section>
+        <p class="footer">Answers are generated from retrieved FastAPI documentation passages.</p>
+    </main>
 
     <script>
-        const form = document.getElementById('ask-form');
-        const questionInput = document.getElementById('question');
-        const submitBtn = document.getElementById('submit-btn');
-        const loadingDiv = document.getElementById('loading');
-        const answerBox = document.getElementById('answer-box');
-        const answerContent = document.getElementById('answer-content');
-        const sourcesDiv = document.getElementById('sources');
+        const form = document.getElementById("ask-form");
+        const questionInput = document.getElementById("question");
+        const submitButton = document.getElementById("submit-btn");
+        const loading = document.getElementById("loading");
+        const resultContent = document.getElementById("result-content");
+        const answerContent = document.getElementById("answer-content");
+        const sources = document.getElementById("sources");
+        const sourcesList = document.getElementById("sources-list");
+        const themeSwitch = document.getElementById("theme-switch");
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+        const themeKey = "rag-lite-theme";
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault(); // Stop the page from refreshing
-            
-            const question = questionInput.value;
-            
-            // Reset UI for a new question
-            submitBtn.disabled = true;
-            loadingDiv.style.display = 'block';
-            answerBox.style.display = 'none';
+        function currentTheme() {
+            return document.documentElement.dataset.theme || (systemTheme.matches ? "dark" : "light");
+        }
+
+        function syncThemeSwitch() {
+            themeSwitch.setAttribute("aria-checked", String(currentTheme() === "dark"));
+        }
+
+        syncThemeSwitch();
+        systemTheme.addEventListener?.("change", () => {
+            if (!document.documentElement.dataset.theme) syncThemeSwitch();
+        });
+
+        themeSwitch.addEventListener("click", () => {
+            const nextTheme = currentTheme() === "dark" ? "light" : "dark";
+            document.documentElement.dataset.theme = nextTheme;
+            try {
+                localStorage.setItem(themeKey, nextTheme);
+            } catch (_) {
+                // The selected theme still applies for this page view.
+            }
+            syncThemeSwitch();
+        });
+
+        function setLoading(visible) {
+            loading.setAttribute("aria-hidden", String(!visible));
+        }
+
+        function renderSources(items) {
+            sourcesList.replaceChildren();
+            for (const source of items) {
+                const item = document.createElement("li");
+                item.textContent = source;
+                sourcesList.appendChild(item);
+            }
+            sources.classList.toggle("has-sources", items.length > 0);
+        }
+
+        function escapeHtml(value) {
+            return value.replace(/[&<>"']/g, (char) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+            })[char]);
+        }
+
+        function renderInlineMarkdown(value) {
+            let html = escapeHtml(value);
+            const codeSpans = [];
+            html = html.replace(/`([^`]+)`/g, (_, code) => {
+                const token = `\u0000${codeSpans.length}\u0000`;
+                codeSpans.push(`<code>${code}</code>`);
+                return token;
+            });
+            html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+            html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+            html = html.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, "$1<em>$2</em>");
+            return html.replace(/\u0000(\d+)\u0000/g, (_, index) => codeSpans[Number(index)]);
+        }
+
+        function renderBasicMarkdown(markdown) {
+            // Some model responses put numbered steps on one line; split those
+            // markers so they render as a readable list in the local fallback.
+            const normalized = markdown.replace(/\s+(\d{1,2})\.\s+(?=[A-Z*`])/g, "\n$1. ");
+            const lines = normalized.split(/\r?\n/);
+            const blocks = [];
+            let paragraph = [];
+            let list = null;
+            let code = null;
+
+            const flushParagraph = () => {
+                if (!paragraph.length) return;
+                blocks.push(`<p>${renderInlineMarkdown(paragraph.join(" "))}</p>`);
+                paragraph = [];
+            };
+            const flushList = () => {
+                if (!list) return;
+                const tag = list.type === "ordered" ? "ol" : "ul";
+                blocks.push(`<${tag}>${list.items.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join("")}</${tag}>`);
+                list = null;
+            };
+
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (trimmed.startsWith("```")) {
+                    flushParagraph();
+                    flushList();
+                    if (code === null) code = [];
+                    else {
+                        blocks.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+                        code = null;
+                    }
+                    continue;
+                }
+                if (code !== null) {
+                    code.push(line);
+                    continue;
+                }
+                const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+                const ordered = trimmed.match(/^\d+\.\s+(.+)$/);
+                const unordered = trimmed.match(/^[-*+]\s+(.+)$/);
+                if (!trimmed) {
+                    flushParagraph();
+                    flushList();
+                } else if (heading) {
+                    flushParagraph();
+                    flushList();
+                    const level = heading[1].length + 1;
+                    blocks.push(`<h${level}>${renderInlineMarkdown(heading[2])}</h${level}>`);
+                } else if (ordered || unordered) {
+                    flushParagraph();
+                    const type = ordered ? "ordered" : "unordered";
+                    if (list && list.type !== type) flushList();
+                    if (!list) list = { type, items: [] };
+                    list.items.push((ordered || unordered)[1]);
+                } else {
+                    flushList();
+                    paragraph.push(trimmed);
+                }
+            }
+            flushParagraph();
+            flushList();
+            if (code !== null) blocks.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+            return blocks.join("\n");
+        }
+
+        function renderMarkdown(markdown) {
+            return window.marked ? window.marked.parse(markdown) : renderBasicMarkdown(markdown);
+        }
+
+        function consumeStreamLine(line, onSources, onAnswer) {
+            if (!line.trim()) return;
+            const event = JSON.parse(line);
+            if (event.type === "sources" && Array.isArray(event.sources)) onSources(event.sources);
+            if (event.type === "answer" && typeof event.text === "string" && event.text.length > 0) onAnswer(event.text);
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const question = questionInput.value.trim();
+            if (!question) {
+                questionInput.focus();
+                return;
+            }
+
+            submitButton.disabled = true;
+            resultContent.classList.add("is-visible");
+            answerContent.textContent = "";
+            answerContent.classList.remove("error");
+            renderSources([]);
+            setLoading(true);
+
+            let fullAnswer = "";
+            let answerStarted = false;
+            const onSources = (items) => renderSources(items);
+            const onAnswer = (text) => {
+                fullAnswer += text;
+                // Keep the notice up through source events and leading whitespace.
+                answerContent.textContent = fullAnswer;
+                if (!answerStarted && fullAnswer.trim().length > 0) {
+                    answerStarted = true;
+                    setLoading(false);
+                }
+            };
 
             try {
-                // Send the question to our FastAPI backend
-                const response = await fetch('/ask', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ question: question })
+                const response = await fetch("/ask/stream", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question })
                 });
+                if (!response.ok) throw new Error("Server error");
+                if (!response.body) throw new Error("Streaming response is unavailable");
 
-                if (!response.ok) throw new Error('Server error');
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                let buffer = "";
 
-                const data = await response.json();
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split("\n");
+                    buffer = lines.pop();
+                    for (const line of lines) consumeStreamLine(line, onSources, onAnswer);
+                }
 
-                // Render the answer (marked.parse turns markdown into HTML)
-                answerContent.innerHTML = marked.parse(data.answer);
-                
-                // Render the sources
-                sourcesDiv.innerHTML = "<strong>Sources retrieved:</strong><br>" + data.sources.join("<br>");
+                buffer += decoder.decode();
+                if (buffer.trim()) consumeStreamLine(buffer, onSources, onAnswer);
 
-                // Show the box
-                answerBox.style.display = 'block';
+                setLoading(false);
+                if (fullAnswer.trim()) {
+                    answerContent.innerHTML = renderMarkdown(fullAnswer);
+                } else {
+                    answerContent.textContent = "No answer was received.";
+                }
             } catch (error) {
-                answerContent.innerHTML = "<span style='color:red;'>Error: Could not get an answer.</span>";
-                sourcesDiv.innerHTML = "";
-                answerBox.style.display = 'block';
+                setLoading(false);
+                answerContent.textContent = "Could not get an answer. Please try again.";
+                answerContent.classList.add("error");
+                renderSources([]);
             } finally {
-                // Reset buttons
-                submitBtn.disabled = false;
-                loadingDiv.style.display = 'none';
+                setLoading(false);
+                submitButton.disabled = false;
             }
         });
     </script>
