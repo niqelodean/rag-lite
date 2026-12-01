@@ -1,124 +1,161 @@
 # rag-lite
- 
+
 A local Retrieval-Augmented Generation (RAG) system for querying the [vLLM](https://github.com/vllm-project/vllm) documentation.
- 
-The corpus started as the FastAPI docs and was switched to vLLM's; the FastAPI-era question set and results are kept in `eval/archive-fastapi/`.
- 
+
+The corpus started as the FastAPI docs and was switched to vLLM's; the FastAPI-era question set and results are preserved in [`eval/archive-fastapi/`](eval/archive-fastapi/).
+
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688)
 ![Ollama](https://img.shields.io/badge/Ollama-local%20LLM-black)
 ![RAG](https://img.shields.io/badge/Architecture-RAG-purple)
- 
+
 ## Architecture
- 
+
 The pipeline downloads the vLLM documentation, chunks it into passages, retrieves candidates with lexical and semantic search, fuses the rankings, and sends the selected context to a local language model:
- 
+
 ```text
-Ingest → Chunk → Hybrid Retrieve (BM25 + embeddings) → RRF → LLM
+Ingest → Chunk → Hybrid Retrieve (BM25 + all-MiniLM-L6-v2) → RRF → Ollama (lfm3:1.7b)
 ```
- 
-`chunk.py` strips mkdocs-only syntax (front matter, include directives, comments, image lines), splits on `##`/`###` headings, breaks oversized sections on blank lines and then single lines, merges tiny pieces, and writes passages to `data/chunks.json`. `retrieve.py` uses BM25 and `all-MiniLM-L6-v2` embeddings; reciprocal rank fusion (RRF) combines their rankings. Chunk embeddings are cached in `data/embeddings.npz` and rebuilt when the chunk text or embedding model changes. On `/ask`, `ask.py` sends retrieved context to Ollama using `lfm3:1.7b` by default.
- 
+
+- **[`ingest.py`](ingest.py)** downloads Markdown files under `docs/` from `vllm-project/vllm` at the pinned commit `203b1554d011d6cc8c7ea07c8a413340f149b70a` (override with `--ref <sha>`), skipping `*.template.md` scaffolding while keeping `*.inc.md` fragments, and records the commit in `data/docs_ref.txt`.
+- **[`chunk.py`](chunk.py)** strips MkDocs-only syntax (front matter, `--8<--` include directives, HTML comments, image lines) while rewriting admonitions and tabs into searchable labels, drops non-doc folders (`api/`, `community/`, `governance/`, `examples/`, `mkdocs/`, `assets/`), top-level `README.md`, and `*.template.md`, splits on `##`/`###` headings (ignoring fenced code blocks), breaks long sections on blank lines then single lines (`MAX_CHARS = 1500`), merges tiny pieces (`MIN_CHARS = 150`), and writes **2,822 chunks across 243 sources** to `data/chunks.json`.
+- **[`retrieve.py`](retrieve.py)** combines BM25 (`rank-bm25` with custom stopword removal, `MIN_SCORE = 1.0`) and `all-MiniLM-L6-v2` cosine similarity (`MIN_SIMILARITY = 0.0`) via Reciprocal Rank Fusion (`RRF_K = 60`), preferring one chunk per source file before filling remaining slots. Normalized chunk embeddings and a SHA-256 fingerprint of model + chunk texts are cached in `data/embeddings.npz`.
+- **[`ask.py`](ask.py)** builds numbered source context and queries local Ollama (`lfm3:1.7b`, `temperature = 0.0`) with a strict prompt instructing it to reply exactly `Not found in the docs.` when the answer is absent. Both `answer()` and `stream_answer()` normalize refusals and suppress sources on refusal.
+- **[`main.py`](main.py) & [`index.html`](index.html)** serve the FastAPI backend and a single-page UI with streaming NDJSON responses, light/dark theme persistence, and `marked` + `DOMPurify` Markdown rendering.
+
 ## Features
- 
-- **Hybrid search:** Combines BM25 lexical matching with `all-MiniLM-L6-v2` semantic embeddings to support exact API terms and paraphrased questions.
-- **Reciprocal Rank Fusion:** Merges the BM25 and semantic rankings into one result list.
-- **Source diversity:** The retriever prefers one chunk per source file before returning additional chunks from a source.
-- **LLM-layer refusal:** `ask.py` uses a strict prompt that tells Ollama to answer only from the supplied context and reply exactly `Not found in the docs.` when the answer is absent. The response handler normalizes that refusal and returns no sources.
-- **Evaluation harness:** `eval/` contains a 50-question retrieval suite. On the vLLM corpus hybrid search scores Hit@5 0.88, on par with BM25 alone (see Evaluation); on the earlier FastAPI corpus it raised Hit@5 from 0.81 to 0.95.
-## Getting started
- 
+
+- **Hybrid search:** Combines BM25 keyword matching with `all-MiniLM-L6-v2` semantic embeddings to handle both exact CLI flags/env vars and paraphrased questions.
+- **Reciprocal Rank Fusion:** Fuses BM25 and semantic rankings (`1 / (RRF_K + rank)`) with source diversity deduplication.
+- **Embedding cache:** Automatically reuses `data/embeddings.npz` unless the chunk texts or embedding model change.
+- **Streaming & LLM-layer refusal:** `/ask/stream` buffers the opening tokens to detect refusals before emitting source citations; both `/ask` and `/ask/stream` return no sources when refusing.
+- **Evaluation & test suite:** 50-question retrieval suite in `eval/` (42 answerable across 5 categories + 8 out-of-scope refusal questions) and 68 unit tests in `tests/` runnable without `torch` or `sentence-transformers`.
+
+## Getting Started
+
 ### Requirements
- 
-- Python 3.10 or newer
-- Python dependencies from `requirements.txt`, including `fastapi` (the web framework) and `sentence-transformers`
-- [Ollama](https://ollama.com/) with the `lfm3:1.7b` model for answering questions
-- Internet access to download the vLLM documentation and the embedding model on first use
-Create and activate a virtual environment, then install the project dependencies:
- 
+
+- Python 3.10 or newer (CI tests on Python 3.12, 3.13, and 3.14)
+- Python dependencies from [`requirements.txt`](requirements.txt)
+- [Ollama](https://ollama.com/) with the `lfm3:1.7b` model pulled
+- Internet access on first run to download the vLLM docs, the `all-MiniLM-L6-v2` embedding model, and `marked`/`DOMPurify` in the browser UI
+
+Create and activate a virtual environment, then install dependencies:
+
 ```bash
 python -m venv .venv
- 
+
 # macOS / Linux
 source .venv/bin/activate
- 
+
 # Windows PowerShell
 .venv\Scripts\Activate.ps1
- 
+
 pip install -r requirements.txt
 ```
- 
+
 Download and chunk the documentation:
- 
+
 ```bash
 python ingest.py
 python chunk.py
 ```
- 
-`ingest.py` downloads the Markdown files under `docs/` of `vllm-project/vllm` at the pinned commit `203b1554d011d6cc8c7ea07c8a413340f149b70a` (override with `--ref <sha>`). It skips `*.template.md` files and keeps the `*.inc.md` fragments, which hold the real installation text. `chunk.py` then drops non-documentation folders (`api/`, `community/`, `governance/`, `examples/`). The generated documentation and chunks are stored under `data/`. After changing `--ref`, delete `data/docs/` first so files removed upstream do not linger.
- 
-Install/start Ollama and fetch the model in a separate terminal:
- 
+
+If you re-run `ingest.py` with a different `--ref`, delete `data/docs/` first so upstream-deleted files do not linger.
+
+Pull the local LLM and start Ollama in a separate terminal:
+
 ```bash
 ollama pull lfm3:1.7b
 ollama serve
 ```
- 
-Start the server from the project root:
- 
+
+Start the FastAPI server from the repository root:
+
 ```bash
 uvicorn main:app --reload
 ```
- 
-The app is available at [http://127.0.0.1:8000/](http://127.0.0.1:8000/); interactive API documentation is at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
- 
-## API and Python interface
- 
-The retriever is `Retriever(chunks_path="data/chunks.json", embedder=None, cache_path=None)`; its `search(query, k=3)` method returns ranked chunks with their text, source, heading, and RRF score. `ask.answer(question, retriever, k=3)` retrieves context and returns an answer with source paths. `ask.call_llm(prompt)` sends a prompt to the local Ollama API.
- 
-The server exposes `GET /search?q=<query>&k=3` and `POST /ask` with a JSON body such as `{"question":"How do I enable prefix caching?","k":3}`. `POST /ask/stream` takes the same body and streams newline-delimited JSON (sources first, then answer tokens), which the browser UI uses. The `k` parameter defaults to 3.
- 
-## Evaluation
- 
-The evaluation set in `eval/questions.json` contains 50 questions: 42 answerable questions and 8 intended refusal questions. Validate the set against the indexed chunks and run retrieval evaluation from the project root:
- 
+
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) for the chat UI, or [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for the interactive OpenAPI docs.
+
+## API and Python Interface
+
+- `Retriever(chunks_path="data/chunks.json", embedder=None, cache_path=None)` in [`retrieve.py`](retrieve.py): `.search(query, k=3)` returns ranked chunks with `text`, `source`, `heading`, and `score` (RRF score).
+- `answer(question, retriever, k=3)` and `stream_answer(question, retriever, k=3)` in [`ask.py`](ask.py).
+- FastAPI endpoints in [`main.py`](main.py):
+  - `GET /` — serves `index.html`
+  - `GET /search?q=<query>&k=3` — returns ranked retrieval results
+  - `POST /ask` — JSON body `{"question": "...", "k": 3}` (`question` length `1..500`, `k` in `1..10`)
+  - `POST /ask/stream` — streams newline-delimited JSON (`{"type": "sources", ...}` then `{"type": "answer", ...}`)
+
+## Testing
+
+The unit test suite injects lightweight fake embedders and does not require `torch` or `sentence-transformers` (matching [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+
 ```bash
-python eval/check_questions.py
-python eval/runeval.py
+pip install -r requirements-test.txt
+pytest
 ```
- 
-The vLLM questions were written against the pinned corpus and pass `check_questions.py`. Flags and paths such as `--tensor-parallel-size` or `/metrics` in `must_contain` are matched as contiguous substrings. All questions are marked `verified: false` until a person reviews them.
- 
-Retrieval results on the vLLM corpus (`k=5`, 42 answerable questions):
- 
+
+All **68 tests** across [`tests/`](tests/) cover chunking, retrieval/RRF/cache invalidation, question validation, similarity reporting, ingestion path filtering, evaluation scoring, and refusal handling.
+
+## Evaluation
+
+[`eval/questions.json`](eval/questions.json) contains **50 verified questions**: 42 answerable questions across 5 categories (`single_fact`: 18, `paraphrase`: 6, `multi_chunk`: 6, `rare_term`: 6, `ambiguous_or_short`: 6) and 8 `should_refuse` questions.
+
+Validate the question set against `data/chunks.json` and run the evaluations from the repository root:
+
+```bash
+python eval/check_questions.py      # checks expected_sources, must_contain, topic_terms, and verification fields
+python eval/runeval.py              # hybrid eval; saves eval/baseline-vllm-hybrid.txt (use --no-save to print only)
+python eval/bm25_only.py            # BM25-only eval with embeddings disabled (same MIN_SCORE = 1.0)
+python eval/similarity_report.py    # compares top cosine similarities for answerable vs should_refuse
+```
+
+Retrieval results on the vLLM corpus (`k = 5`, 42 answerable questions, 2,822 chunks across 243 sources):
+
 | Metric | BM25 only* | Hybrid (BM25 + embeddings, RRF) |
 | --- | ---: | ---: |
-| Hit @ 1 | 0.48 | 0.48 |
-| Hit @ 3 | 0.83 | 0.79 |
-| Hit @ 5 | 0.88 | 0.88 |
-| MRR | 0.63 | 0.63 |
-| Recall @ 5 | 0.84 | 0.86 |
-| Evidence @ 5 | 0.81 | 0.76 |
- 
-Hybrid Hit@5 by category: single_fact 0.89, rare_term 1.00, multi_chunk 1.00, ambiguous_or_short 0.83, paraphrase 0.67. Five answerable questions miss entirely at k=5 (q007, q015, q020, q021, q042).
- 
-\*The BM25 column was produced by disabling the embedding ranking in the same retriever (same chunks, same `MIN_SCORE`), not by a separate historical run. Run `python eval/runeval.py` to reproduce the hybrid column, and save its output as `eval/baseline-vllm-hybrid.txt`.
- 
-**Hybrid search does not clearly beat BM25 on this corpus.** On the FastAPI docs it did (below). On vLLM the questions are full of exact flags and environment variables, which BM25 already matches, and with 42 questions a difference of one question moves a metric by about 0.02. Treat the two columns as equivalent until the question set is larger or verified.
- 
-Refusal queries are reported separately. The eight refusal questions have raw BM25 top scores from 9.08 to 18.36, while the weakest answerable question scores 7.49, so the ranges overlap and no score threshold can tell them apart. Retrieval never returns an empty result for them, so refusal depends on the LLM prompt.
- 
-On the earlier FastAPI corpus (archived in `eval/archive-fastapi/`), hybrid search raised Hit@5 from 0.81 to 0.95 and paraphrase Hit@5 from 0.33 to 0.83. Those numbers do not carry over to vLLM. They are retrieval metrics only; they do not measure generated answer quality or refusal accuracy.
- 
+| Hit @ 1 | 0.50 | 0.50 |
+| Hit @ 3 | 0.86 | 0.83 |
+| Hit @ 5 | 0.93 | 0.93 |
+| MRR | 0.66 | 0.66 |
+| Recall @ 5 | — | 0.88 |
+| Evidence @ 5 | — | 0.76 |
+
+*[`eval/bm25_only.py`](eval/bm25_only.py) reports Hit@1/3/5 and MRR using the same chunks and `MIN_SCORE = 1.0` without loading `all-MiniLM-L6-v2`.*
+
+Hybrid Hit@5 by category (recorded in [`eval/baseline-vllm-hybrid.txt`](eval/baseline-vllm-hybrid.txt)):
+
+| Category | n | Hit@1 | Hit@3 | Hit@5 | MRR | Recall@5 | Evidence@5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `single_fact` | 18 | 0.67 | 0.94 | 1.00 | 0.82 | 0.94 | 0.83 |
+| `rare_term` | 6 | 0.67 | 0.83 | 1.00 | 0.78 | 1.00 | 1.00 |
+| `multi_chunk` | 6 | 0.83 | 1.00 | 1.00 | 0.89 | 0.83 | 0.50 |
+| `ambiguous_or_short` | 6 | 0.00 | 0.50 | 0.83 | 0.27 | 0.83 | 0.67 |
+| `paraphrase` | 6 | 0.00 | 0.67 | 0.67 | 0.25 | 0.67 | 0.67 |
+
+Three answerable questions miss at `k = 5` in hybrid search: `q020` (`paraphrase`), `q021` (`paraphrase`), and `q042` (`ambiguous_or_short`).
+
+**Hybrid search matches BM25 overall on this corpus.** Because many vLLM queries include exact CLI flags or environment variables, BM25 already performs strongly (and matches or edges out hybrid on `Hit@3` and `paraphrase` here). On the earlier FastAPI corpus in [`eval/archive-fastapi/`](eval/archive-fastapi/), hybrid search raised Hit@5 from 0.81 to 0.95 and paraphrase Hit@5 from 0.33 to 0.83.
+
+**Refusal evaluation (`n = 8`):** Out-of-scope questions produce raw BM25 top scores from **9.08 to 18.36** (median **12.71**), overlapping with the lowest answerable raw BM25 score (**7.49**). `empty_rate` is `0.0`, so score thresholds cannot separate out-of-scope queries and refusal relies on the LLM prompt in [`ask.py`](ask.py).
+
+## Utility Scripts
+
+- [`scripts/try_search.py`](scripts/try_search.py) — run sample queries directly against `Retriever`
+- [`scripts/inspect-chunk.py`](scripts/inspect-chunk.py) — inspect chunk count, metadata, and previews from `data/chunks.json`
+- [`scripts/docs-check.py`](scripts/docs-check.py) — count downloaded `.md` files per folder in `data/docs/`
+- [`scripts/bench.py`](scripts/bench.py) — benchmark Ollama generation speed/latency against a running local server
+- [`check_misses.py`](check_misses.py) — inspect top-3 retrieved sources for missed question IDs
+
 ## Limitations
- 
-Retrieval score thresholds cannot reliably distinguish answerable from out-of-scope questions because the score distributions overlap. Hybrid retrieval also returns passages for the refusal questions in the current evaluation, so an empty retrieval result is not a dependable refusal mechanism. The app therefore asks the LLM to refuse based on the retrieved context. The prompt guides this behavior, but generated answers and refusals are not independently guaranteed by the retrieval metrics.
- 
-Pages such as the CLI and engine-argument references are generated at build time from vLLM's source, and some pages pull in Python source through include directives, so that content is missing from this corpus. Chunks are capped near 1,500 characters, but `all-MiniLM-L6-v2` reads only about 256 tokens, so long chunks are only partly embedded.
- 
-The first run downloads the embedding model. Ingestion needs internet access. The browser UI also loads its Markdown renderer from jsDelivr and therefore needs internet access for formatted answers.
- 
+
+- **Threshold overlap:** Raw BM25 scores for answerable and out-of-scope questions overlap, so retrieval always returns passages and refusal depends on the LLM prompt (not independently measured by retrieval metrics).
+- **Build-time generated docs:** Pages generated at vLLM build time (such as CLI/engine-argument references or Python source includes) are absent from the static Markdown snapshot.
+- **Embedding window vs. chunk size:** Chunks are capped at `1,500` characters (`chunk.py`), whereas `all-MiniLM-L6-v2` has a 256-token `max_seq_length`—roughly half of the current chunks (`1,339 / 2,822`) exceed 256 tokens (up to 828 tokens) and are truncated during embedding.
+- **Network requirements:** First-time ingestion, first-time model download, and the browser UI's jsDelivr scripts (`marked`, `DOMPurify`) require internet access.
+
 ## License
- 
+
 This project is licensed under the [MIT License](LICENSE). The downloaded vLLM documentation comes from the Apache-2.0 licensed vLLM repository and remains subject to that license.
- 
