@@ -10,9 +10,9 @@
       "uv pip install vllm"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q002",
@@ -25,9 +25,9 @@
       "enable_prefix_caching"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q003",
@@ -40,9 +40,9 @@
       "VLLM_NO_USAGE_STATS"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q004",
@@ -55,9 +55,9 @@
       "enable_sleep_mode"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q005",
@@ -70,9 +70,9 @@
       "--lora-modules"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q006",
@@ -85,24 +85,25 @@
       "RECOMPUTE"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q007",
     "category": "single_fact",
     "question": "Where does vLLM expose Prometheus metrics?",
     "expected_sources": [
-      "usage/metrics.md"
+      "usage/metrics.md",
+      "design/metrics.md"
     ],
     "must_contain": [
       "/metrics"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q008",
@@ -115,9 +116,9 @@
       "--enable-auto-tool-choice"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q009",
@@ -130,9 +131,9 @@
       "--tensor-parallel-size"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q010",
@@ -145,9 +146,9 @@
       "--data-parallel-size"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q011",
@@ -160,9 +161,9 @@
       "prompt_lookup_max"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q012",
@@ -175,9 +176,9 @@
       "--limit-mm-per-prompt"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q013",
@@ -190,9 +191,9 @@
       "VLLM_CPU_KVCACHE_SPACE"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q014",
@@ -205,24 +206,25 @@
       "--api-key"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q015",
     "category": "single_fact",
     "question": "Which Python versions does vLLM support?",
     "expected_sources": [
-      "getting_started/quickstart.md"
+      "getting_started/quickstart.md",
+      "getting_started/installation/gpu.cuda.inc.md"
     ],
     "must_contain": [
       "3.11 -- 3.14"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q016",
@@ -235,9 +237,9 @@
       "multiple instances"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q017",
@@ -250,9 +252,9 @@
       "--reasoning-parser"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q018",
@@ -265,9 +267,9 @@
       "fp8_per_tensor"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q019",
@@ -280,9 +282,9 @@
       "wake_up"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q020",
@@ -296,9 +298,9 @@
       "VLLM_ENABLE_V1_MULTIPROCESSING"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q021",
@@ -311,9 +313,9 @@
       "preempted"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q022",
@@ -326,9 +328,9 @@
       "DO_NOT_TRACK"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q023",
@@ -341,9 +343,9 @@
       "VLLM_ALLOW_RUNTIME_LORA_UPDATING"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q024",
@@ -356,9 +358,9 @@
       "--pipeline-parallel-size"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q025",
@@ -372,9 +374,9 @@
       "--data-parallel-size"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q026",
@@ -388,9 +390,9 @@
       "--ipc=host"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q027",
@@ -403,9 +405,9 @@
       "HF_TOKEN"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q028",
@@ -419,9 +421,9 @@
       "--tool-call-parser"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q029",
@@ -435,9 +437,9 @@
       "gpu_memory_utilization"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q030",
@@ -450,9 +452,9 @@
       "ShareGPT"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q031",
@@ -465,9 +467,9 @@
       "--prefix-match-unit"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q032",
@@ -480,9 +482,9 @@
       "VLLM_CPU_OMP_THREADS_BIND"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q033",
@@ -495,9 +497,9 @@
       "--data-parallel-coordinator-startup-timeout-seconds"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q034",
@@ -510,9 +512,9 @@
       "reload_weights"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q035",
@@ -525,9 +527,9 @@
       "sleep_preserve_parameter_names"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q036",
@@ -540,9 +542,9 @@
       "blocks_per_chunk"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q037",
@@ -555,9 +557,9 @@
       "enable_prefix_caching"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q038",
@@ -570,9 +572,9 @@
       "--enable-lora"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q039",
@@ -585,9 +587,9 @@
       "/metrics"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q040",
@@ -600,9 +602,9 @@
       "enable_sleep_mode"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q041",
@@ -615,9 +617,9 @@
       "--tool-call-parser"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q042",
@@ -630,9 +632,9 @@
       "vllm/vllm-openai"
     ],
     "should_refuse": false,
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q043",
@@ -644,9 +646,9 @@
     "topic_terms": [
       "onnx"
     ],
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q044",
@@ -658,9 +660,9 @@
     "topic_terms": [
       "terraform"
     ],
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q045",
@@ -672,9 +674,9 @@
     "topic_terms": [
       "slurm"
     ],
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q046",
@@ -687,9 +689,9 @@
       "wandb",
       "weights & biases"
     ],
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q047",
@@ -701,9 +703,9 @@
     "topic_terms": [
       "qlora"
     ],
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q048",
@@ -715,9 +717,9 @@
     "topic_terms": [
       "redis"
     ],
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q049",
@@ -729,9 +731,9 @@
     "topic_terms": [
       "mlflow"
     ],
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   },
   {
     "id": "q050",
@@ -744,8 +746,8 @@
       "deepspeed",
       "zero-inference"
     ],
-    "verified": false,
-    "verified_by": null,
-    "verified_at": null
+    "verified": true,
+    "verified_by": "aniq",
+    "verified_at": "2026-12-01T22:53:57.682671"
   }
 ]
