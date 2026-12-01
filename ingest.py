@@ -1,50 +1,74 @@
-import requests
-from pathlib import Path
 import argparse
+from pathlib import Path
 
-FASTAPI_REPO = "https://api.github.com/repos/fastapi/fastapi"
-RAW_REPO = "https://raw.githubusercontent.com/fastapi/fastapi"
+VLLM_REPO = "https://api.github.com/repos/vllm-project/vllm"
+RAW_REPO = "https://raw.githubusercontent.com/vllm-project/vllm"
 # Pin the corpus by default so repeated ingests use the same documentation.
-DEFAULT_DOCS_REF = "05e6df7e906c3decba377c37548019973f40bf15"
+DEFAULT_DOCS_REF = "203b1554d011d6cc8c7ea07c8a413340f149b70a"
+TIMEOUT = 30
 
-parser = argparse.ArgumentParser(description="Download FastAPI English Markdown docs.")
-parser.add_argument("--ref", default=DEFAULT_DOCS_REF,
-                    help="FastAPI git ref or commit SHA (default: pinned commit)")
-args = parser.parse_args()
-docs_ref = args.ref
 
-# --- 1. Get the file list from the pinned FastAPI ref (one API call) ---
-tree_url = f"{FASTAPI_REPO}/git/trees/{docs_ref}?recursive=1"
-tree_response = requests.get(tree_url)
-if tree_response.status_code != 200:
-    print("Tree call returned status", tree_response.status_code)
-    print(tree_response.text[:500])
-    raise SystemExit
+def select_doc_paths(tree):
+    """Pick the Markdown files to download from a git tree listing.
 
-all_files = tree_response.json()["tree"]
+    `tree` is the "tree" list from the GitHub API for the `docs` subtree, so
+    paths are already relative to vllm's docs/ folder. Template files are
+    skipped because they are mkdocs scaffolding, not documentation. `*.inc.md`
+    files are kept: pages like gpu.md only contain include directives, and the
+    real installation text lives in those fragments.
+    """
+    paths = []
+    for item in tree:
+        if item.get("type") != "blob":
+            continue
+        path = item["path"]
+        if not path.endswith(".md") or path.endswith(".template.md"):
+            continue
+        paths.append(path)
+    return sorted(paths)
 
-# --- 3. Download only the English markdown docs ---
-out_dir = Path("data/docs")
-out_dir.mkdir(parents=True, exist_ok=True)
 
-count = 0
-for item in all_files:
-    path = item["path"]
+def main():
+    import requests  # imported here so tests can import this module without it
 
-    if not path.startswith("docs/en/docs/"):
-        continue
-    if not path.endswith(".md"):
-        continue
+    parser = argparse.ArgumentParser(description="Download vLLM Markdown docs.")
+    parser.add_argument("--ref", default=DEFAULT_DOCS_REF,
+                        help="vLLM git ref or commit SHA (default: pinned commit)")
+    args = parser.parse_args()
+    docs_ref = args.ref
 
-    raw_url = f"{RAW_REPO}/{docs_ref}/{path}"
-    text = requests.get(raw_url).text
+    # One API call for the file list. Asking for the `docs` subtree (instead of
+    # the whole repo) keeps the answer far below GitHub's truncation limit.
+    tree_url = f"{VLLM_REPO}/git/trees/{docs_ref}:docs?recursive=1"
+    response = requests.get(tree_url, timeout=TIMEOUT)
+    if response.status_code != 200:
+        print("Tree call returned status", response.status_code)
+        print(response.text[:500])
+        raise SystemExit(1)
 
-    local_path = out_dir / path.replace("docs/en/docs/", "")
-    local_path.parent.mkdir(parents=True, exist_ok=True)
-    local_path.write_text(text, encoding="utf-8")
+    body = response.json()
+    if body.get("truncated"):
+        print("GitHub truncated the file list; refusing to build a partial corpus.")
+        raise SystemExit(1)
 
-    count = count + 1
-    if count % 20 == 0:
-        print("downloaded", count, "files so far...")
+    out_dir = Path("data/docs")
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-print(f"done. total files: {count}; FastAPI ref: {docs_ref}")
+    count = 0
+    for path in select_doc_paths(body["tree"]):
+        raw = requests.get(f"{RAW_REPO}/{docs_ref}/docs/{path}", timeout=TIMEOUT)
+        raw.raise_for_status()
+
+        local_path = out_dir / path
+        local_path.parent.mkdir(parents=True, exist_ok=True)
+        local_path.write_text(raw.text, encoding="utf-8")
+
+        count += 1
+        if count % 20 == 0:
+            print("downloaded", count, "files so far...")
+
+    print(f"done. total files: {count}; vLLM ref: {docs_ref}")
+
+
+if __name__ == "__main__":
+    main()
