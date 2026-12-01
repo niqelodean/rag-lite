@@ -7,11 +7,9 @@ Usage:
 """
 import argparse
 import contextlib
-import hashlib
 import json
 import re
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean, median
 
@@ -34,8 +32,6 @@ def _tokens(text):
 
 def _phrase_match(term, text):
     term_lower = term.lower()
-    # Anything with a space or punctuation (flags like --tensor-parallel-size,
-    # paths like /metrics) must appear as a contiguous substring.
     if re.search(r"\W", term_lower):
         return term_lower in text.lower()
     return term_lower in _tokens(text)
@@ -159,31 +155,6 @@ class _Tee:
         self.stream.flush()
 
 
-def _sha256(path):
-    try:
-        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-    except OSError:
-        return "unavailable (run chunk.py first)"
-
-
-def provenance_header(n_questions):
-    """Lines that tie a result file to one corpus and one retriever setting."""
-    ref_file = ROOT / "data" / "docs_ref.txt"
-    ref = ref_file.read_text().strip() if ref_file.exists() else "unknown (re-run ingest.py)"
-    return "\n".join([
-        "RAG-lite retrieval evaluation",
-        "=============================",
-        f"Run at: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
-        f"Questions: {n_questions} (eval/questions.json)",
-        f"Retriever: BM25 + {EMBEDDING_MODEL}, RRF_K={RRF_K}, k={K}, "
-        f"MIN_SCORE={MIN_SCORE}, MIN_SIMILARITY={MIN_SIMILARITY}",
-        f"Docs ref: {ref}",
-        f"data/chunks.json SHA-256: {_sha256(ROOT / 'data' / 'chunks.json')}",
-        "",
-        "",
-    ])
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="where to save the report")
@@ -193,11 +164,9 @@ def main():
     tee = _Tee(sys.stdout)
     with contextlib.redirect_stdout(tee):
         _run()
+        
     if not args.no_save:
         with open(args.out, "w", encoding="utf-8") as f:
-            with open(QUESTIONS_PATH) as q:
-                n = len(json.load(q))
-            f.write(provenance_header(n))
             f.write("".join(tee.parts))
         print(f"\nSaved report to {args.out}")
 
@@ -206,9 +175,7 @@ def _run():
     with open(QUESTIONS_PATH) as f:
         questions = json.load(f)
 
-    print("Loading retriever...")
     retriever = _build_retriever()
-    print(f"Running evaluation on {len(questions)} questions (k={K})...\n")
 
     rows = [score_question(q, retriever) for q in questions]
 

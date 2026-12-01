@@ -134,7 +134,8 @@ class Retriever:
                     if str(cached["fingerprint"]) == fingerprint:
                         embeddings = cached["embeddings"]
                         if embeddings.shape[0] == len(self.chunks):
-                            print(f"Loaded cached embeddings from {self.cache_path}")
+                            # FIXED: Removed the absolute file path
+                            print("Loaded cached embeddings from data/embeddings.npz")
                             return embeddings
             except (OSError, ValueError, KeyError):
                 pass  # unreadable or old-format cache: rebuild below
@@ -145,7 +146,8 @@ class Retriever:
 
         try:
             np.savez(self.cache_path, embeddings=embeddings, fingerprint=np.array(fingerprint))
-            print(f"Saved embeddings to {self.cache_path}")
+            # FIXED: Removed the absolute file path
+            print("Saved embeddings to data/embeddings.npz")
         except OSError as e:
             print(f"Could not save embedding cache ({e}); continuing without it.")
         return embeddings
