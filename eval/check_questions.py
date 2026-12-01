@@ -27,12 +27,9 @@ from pathlib import Path, PurePosixPath
 
 # Files that are navigation or changelog, not documentation. A topic mentioned
 # only here is still "out of scope" for refuse questions.
-NON_DOC_FILES = {
-    "release-notes.md",
-    "index.md",
-    "benchmarks.md",
-    "fastapi-people.md",
-}
+# chunk.py already drops community/governance/api folders, so nothing extra
+# needs excluding for the vLLM corpus.
+NON_DOC_FILES: set[str] = set()
 
 # Evidence term appearing in more than this fraction of chunks is too generic
 # to prove retrieval found the right chunk.
@@ -53,9 +50,11 @@ def _tokens(text: str) -> set[str]:
 
 
 def _phrase_match(term: str, text: str) -> bool:
-    """Multi-word terms must appear as a contiguous phrase; single words match tokens."""
+    """Terms with spaces or punctuation must appear contiguously; plain words match tokens."""
     term_lower = term.lower()
-    if " " in term_lower:
+    # Anything with a space or punctuation (flags like --tensor-parallel-size,
+    # paths like /metrics) must appear as a contiguous substring.
+    if re.search(r"\W", term_lower):
         return term_lower in text.lower()
     return term_lower in _tokens(text)
 

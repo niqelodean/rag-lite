@@ -26,7 +26,9 @@ def _tokens(text):
 
 def _phrase_match(term, text):
     term_lower = term.lower()
-    if " " in term_lower:
+    # Anything with a space or punctuation (flags like --tensor-parallel-size,
+    # paths like /metrics) must appear as a contiguous substring.
+    if re.search(r"\W", term_lower):
         return term_lower in text.lower()
     return term_lower in _tokens(text)
 

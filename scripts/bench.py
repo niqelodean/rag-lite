@@ -1,5 +1,10 @@
 import requests, statistics
-from ask import SYSTEM, build_context
+from ask import build_context
+
+SYSTEM = (
+    "You are a documentation assistant. Answer only from the CONTEXT. "
+    'If the context does not contain the answer, reply exactly: "Not found in the docs."'
+)
 
 # (model, extra payload fields)
 MODELS = [
@@ -8,11 +13,11 @@ MODELS = [
 ]
 
 QUESTIONS = [
-    "How do I declare a path parameter?",
-    "How do I set a default value for a query parameter?",
-    "How do I add a header parameter?",
-    "How do I validate a query parameter's max length?",
-    "How do I declare a request body?",
+    "How do I enable automatic prefix caching?",
+    "How do I serve a LoRA adapter when starting the server?",
+    "How do I run the server on multiple GPUs with tensor parallelism?",
+    "Where does vLLM expose Prometheus metrics?",
+    "How do I opt out of usage stats collection?",
 ]
 REPEATS = 2
 

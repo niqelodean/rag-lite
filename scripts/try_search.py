@@ -13,9 +13,9 @@ print("retriever built.", len(retriever.chunks), "chunks loaded.")
 print()
 
 questions = [
-    "how do path parameters work",
-    "what is Depends used for",
-    "how do I add a custom response header",
+    "how do I enable prefix caching",
+    "what is sleep mode used for",
+    "how do I run on multiple GPUs",
 ]
 
 for q in questions:

@@ -2,9 +2,13 @@
   {
     "id": "q001",
     "category": "single_fact",
-    "question": "How do I declare a path parameter with a type?",
-    "expected_sources": ["tutorial/path-params.md"],
-    "must_contain": ["int"],
+    "question": "How do I install vLLM using uv?",
+    "expected_sources": [
+      "getting_started/quickstart.md"
+    ],
+    "must_contain": [
+      "uv pip install vllm"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -13,9 +17,13 @@
   {
     "id": "q002",
     "category": "single_fact",
-    "question": "What is Depends used for?",
-    "expected_sources": ["tutorial/dependencies/index.md"],
-    "must_contain": ["Depends"],
+    "question": "How do I enable automatic prefix caching?",
+    "expected_sources": [
+      "features/automatic_prefix_caching.md"
+    ],
+    "must_contain": [
+      "enable_prefix_caching"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -24,9 +32,13 @@
   {
     "id": "q003",
     "category": "single_fact",
-    "question": "How do I add a custom response header?",
-    "expected_sources": ["advanced/response-headers.md", "how-to/custom-request-and-route.md"],
-    "must_contain": ["headers"],
+    "question": "How do I opt out of usage stats collection?",
+    "expected_sources": [
+      "usage/usage_stats.md"
+    ],
+    "must_contain": [
+      "VLLM_NO_USAGE_STATS"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -35,9 +47,13 @@
   {
     "id": "q004",
     "category": "single_fact",
-    "question": "How do I use query parameters?",
-    "expected_sources": ["tutorial/query-params.md"],
-    "must_contain": ["query parameters"],
+    "question": "How do I enable sleep mode in the LLM class?",
+    "expected_sources": [
+      "features/sleep_mode.md"
+    ],
+    "must_contain": [
+      "enable_sleep_mode"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -46,9 +62,13 @@
   {
     "id": "q005",
     "category": "single_fact",
-    "question": "How do I enable CORS?",
-    "expected_sources": ["tutorial/cors.md"],
-    "must_contain": ["CORSMiddleware"],
+    "question": "How do I serve a LoRA adapter when starting the server?",
+    "expected_sources": [
+      "features/lora.md"
+    ],
+    "must_contain": [
+      "--lora-modules"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -57,9 +77,13 @@
   {
     "id": "q006",
     "category": "single_fact",
-    "question": "How do I use Pydantic models for request bodies?",
-    "expected_sources": ["tutorial/body.md"],
-    "must_contain": ["BaseModel"],
+    "question": "What is the default preemption mode in V1?",
+    "expected_sources": [
+      "configuration/optimization.md"
+    ],
+    "must_contain": [
+      "RECOMPUTE"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -68,9 +92,13 @@
   {
     "id": "q007",
     "category": "single_fact",
-    "question": "What are background tasks?",
-    "expected_sources": ["tutorial/background-tasks.md"],
-    "must_contain": ["BackgroundTasks"],
+    "question": "Where does vLLM expose Prometheus metrics?",
+    "expected_sources": [
+      "usage/metrics.md"
+    ],
+    "must_contain": [
+      "/metrics"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -79,9 +107,13 @@
   {
     "id": "q008",
     "category": "single_fact",
-    "question": "How do I test FastAPI applications?",
-    "expected_sources": ["tutorial/testing.md"],
-    "must_contain": ["TestClient"],
+    "question": "How do I turn on automatic tool choice?",
+    "expected_sources": [
+      "features/tool_calling.md"
+    ],
+    "must_contain": [
+      "--enable-auto-tool-choice"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -90,9 +122,13 @@
   {
     "id": "q009",
     "category": "single_fact",
-    "question": "How do I use WebSockets?",
-    "expected_sources": ["advanced/websockets.md"],
-    "must_contain": ["WebSocket"],
+    "question": "How do I run the server on multiple GPUs with tensor parallelism?",
+    "expected_sources": [
+      "serving/parallelism_scaling.md"
+    ],
+    "must_contain": [
+      "--tensor-parallel-size"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -101,9 +137,13 @@
   {
     "id": "q010",
     "category": "single_fact",
-    "question": "How do I use OAuth2 with JWT?",
-    "expected_sources": ["tutorial/security/first-steps.md", "tutorial/security/oauth2-jwt.md"],
-    "must_contain": ["OAuth2PasswordBearer"],
+    "question": "How do I enable data parallel deployment?",
+    "expected_sources": [
+      "serving/data_parallel_deployment.md"
+    ],
+    "must_contain": [
+      "--data-parallel-size"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -112,9 +152,13 @@
   {
     "id": "q011",
     "category": "single_fact",
-    "question": "How do I return a 404 error when an item is not found?",
-    "expected_sources": ["tutorial/handling-errors.md"],
-    "must_contain": ["HTTPException"],
+    "question": "How do I configure n-gram speculative decoding?",
+    "expected_sources": [
+      "features/speculative_decoding/n_gram.md"
+    ],
+    "must_contain": [
+      "prompt_lookup_max"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -123,9 +167,13 @@
   {
     "id": "q012",
     "category": "single_fact",
-    "question": "How do I read a cookie value in a route?",
-    "expected_sources": ["tutorial/cookie-params.md"],
-    "must_contain": ["Cookie"],
+    "question": "How do I limit the number of images per prompt?",
+    "expected_sources": [
+      "features/multimodal_inputs.md"
+    ],
+    "must_contain": [
+      "--limit-mm-per-prompt"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -134,9 +182,13 @@
   {
     "id": "q013",
     "category": "single_fact",
-    "question": "How do I read a request header in a route?",
-    "expected_sources": ["tutorial/header-params.md", "how-to/custom-request-and-route.md"],
-    "must_contain": ["Header"],
+    "question": "Which environment variable sets the KV cache size on CPU?",
+    "expected_sources": [
+      "getting_started/installation/cpu.md"
+    ],
+    "must_contain": [
+      "VLLM_CPU_KVCACHE_SPACE"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -145,9 +197,13 @@
   {
     "id": "q014",
     "category": "single_fact",
-    "question": "How do I serve static files from a directory?",
-    "expected_sources": ["tutorial/static-files.md"],
-    "must_contain": ["StaticFiles"],
+    "question": "How do I set an API key for the OpenAI-compatible server?",
+    "expected_sources": [
+      "serving/online_serving/openai_compatible_server.md"
+    ],
+    "must_contain": [
+      "--api-key"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -156,9 +212,13 @@
   {
     "id": "q015",
     "category": "single_fact",
-    "question": "How do I use a custom response class like PlainTextResponse?",
-    "expected_sources": ["advanced/custom-response.md"],
-    "must_contain": ["PlainTextResponse"],
+    "question": "Which Python versions does vLLM support?",
+    "expected_sources": [
+      "getting_started/quickstart.md"
+    ],
+    "must_contain": [
+      "3.11 -- 3.14"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -167,9 +227,13 @@
   {
     "id": "q016",
     "category": "single_fact",
-    "question": "How do I set a custom HTTP status code on a route?",
-    "expected_sources": ["tutorial/response-status-code.md"],
-    "must_contain": ["status_code"],
+    "question": "Can I serve multiple models on a single port?",
+    "expected_sources": [
+      "usage/faq.md"
+    ],
+    "must_contain": [
+      "multiple instances"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -178,9 +242,13 @@
   {
     "id": "q017",
     "category": "single_fact",
-    "question": "How do I mount a WSGI application such as Flask inside FastAPI?",
-    "expected_sources": ["advanced/wsgi.md"],
-    "must_contain": ["WSGIMiddleware"],
+    "question": "How do I enable the reasoning parser?",
+    "expected_sources": [
+      "features/reasoning_outputs.md"
+    ],
+    "must_contain": [
+      "--reasoning-parser"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -189,9 +257,13 @@
   {
     "id": "q018",
     "category": "single_fact",
-    "question": "How do I declare a query parameter with an integer type?",
-    "expected_sources": ["tutorial/query-params.md", "tutorial/query-params-str-validations.md"],
-    "must_contain": ["skip"],
+    "question": "How do I quantize weights to FP8 when loading a model?",
+    "expected_sources": [
+      "features/quantization/online.md"
+    ],
+    "must_contain": [
+      "fp8_per_tensor"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -199,10 +271,14 @@
   },
   {
     "id": "q019",
-    "category": "multi_chunk",
-    "question": "How do I test a route that uses dependency injection?",
-    "expected_sources": ["tutorial/testing.md", "tutorial/dependencies/index.md"],
-    "must_contain": ["TestClient"],
+    "category": "paraphrase",
+    "question": "How can I free GPU memory without shutting the server down?",
+    "expected_sources": [
+      "features/sleep_mode.md"
+    ],
+    "must_contain": [
+      "wake_up"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -210,10 +286,15 @@
   },
   {
     "id": "q020",
-    "category": "multi_chunk",
-    "question": "How do I raise an HTTP error inside a dependency?",
-    "expected_sources": ["tutorial/dependencies/index.md", "tutorial/handling-errors.md"],
-    "must_contain": ["HTTPException"],
+    "category": "paraphrase",
+    "question": "Will I get identical outputs every time I run the same prompt?",
+    "expected_sources": [
+      "usage/reproducibility.md",
+      "usage/faq.md"
+    ],
+    "must_contain": [
+      "VLLM_ENABLE_V1_MULTIPROCESSING"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -221,10 +302,14 @@
   },
   {
     "id": "q021",
-    "category": "multi_chunk",
-    "question": "How do I define a Pydantic request body and a response model on the same route?",
-    "expected_sources": ["tutorial/body.md", "tutorial/response-model.md"],
-    "must_contain": ["BaseModel"],
+    "category": "paraphrase",
+    "question": "What happens when the KV cache runs out of space?",
+    "expected_sources": [
+      "configuration/optimization.md"
+    ],
+    "must_contain": [
+      "preempted"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -232,14 +317,14 @@
   },
   {
     "id": "q022",
-    "category": "multi_chunk",
-    "question": "How do I secure a route with OAuth2 JWT and get the current user?",
+    "category": "paraphrase",
+    "question": "How do I stop vLLM from sending anonymous telemetry?",
     "expected_sources": [
-      "tutorial/security/first-steps.md",
-      "tutorial/security/oauth2-jwt.md",
-      "tutorial/security/get-current-user.md"
+      "usage/usage_stats.md"
     ],
-    "must_contain": ["OAuth2PasswordBearer"],
+    "must_contain": [
+      "DO_NOT_TRACK"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -247,10 +332,14 @@
   },
   {
     "id": "q023",
-    "category": "multi_chunk",
-    "question": "How do I combine CORS with a custom middleware?",
-    "expected_sources": ["tutorial/cors.md", "tutorial/middleware.md"],
-    "must_contain": ["CORSMiddleware"],
+    "category": "paraphrase",
+    "question": "How do I add a LoRA adapter while the server is running, without a restart?",
+    "expected_sources": [
+      "features/lora.md"
+    ],
+    "must_contain": [
+      "VLLM_ALLOW_RUNTIME_LORA_UPDATING"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -258,10 +347,14 @@
   },
   {
     "id": "q024",
-    "category": "multi_chunk",
-    "question": "How do I trigger a background task from a WebSocket endpoint?",
-    "expected_sources": ["tutorial/background-tasks.md", "advanced/websockets.md"],
-    "must_contain": ["BackgroundTasks"],
+    "category": "paraphrase",
+    "question": "How do I split one model across several GPUs in a pipeline?",
+    "expected_sources": [
+      "serving/parallelism_scaling.md"
+    ],
+    "must_contain": [
+      "--pipeline-parallel-size"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -269,10 +362,15 @@
   },
   {
     "id": "q025",
-    "category": "paraphrase",
-    "question": "What piece of code makes a Python function run after the HTTP reply has already been sent?",
-    "expected_sources": ["tutorial/background-tasks.md"],
-    "must_contain": ["BackgroundTasks"],
+    "category": "multi_chunk",
+    "question": "How do I combine tensor parallelism with data parallelism?",
+    "expected_sources": [
+      "serving/parallelism_scaling.md",
+      "serving/data_parallel_deployment.md"
+    ],
+    "must_contain": [
+      "--data-parallel-size"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -280,10 +378,15 @@
   },
   {
     "id": "q026",
-    "category": "paraphrase",
-    "question": "How can a web service tell a browser which origins are allowed to call it?",
-    "expected_sources": ["tutorial/cors.md"],
-    "must_contain": ["CORSMiddleware"],
+    "category": "multi_chunk",
+    "question": "How do I run vLLM in Docker with GPU access and a mounted Hugging Face cache?",
+    "expected_sources": [
+      "deployment/docker.md",
+      "getting_started/installation/gpu.cuda.inc.md"
+    ],
+    "must_contain": [
+      "--ipc=host"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -291,10 +394,14 @@
   },
   {
     "id": "q027",
-    "category": "paraphrase",
-    "question": "How do I ask the framework to hand me an object that another function has already prepared?",
-    "expected_sources": ["tutorial/dependencies/index.md"],
-    "must_contain": ["Depends"],
+    "category": "multi_chunk",
+    "question": "How do I deploy vLLM on Kubernetes with a Hugging Face token?",
+    "expected_sources": [
+      "deployment/k8s.md"
+    ],
+    "must_contain": [
+      "HF_TOKEN"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -302,10 +409,15 @@
   },
   {
     "id": "q028",
-    "category": "paraphrase",
-    "question": "How do I accept an uploaded file from a form submission?",
-    "expected_sources": ["tutorial/request-files.md"],
-    "must_contain": ["UploadFile"],
+    "category": "multi_chunk",
+    "question": "How do I use tool calling together with a reasoning model?",
+    "expected_sources": [
+      "features/tool_calling.md",
+      "features/reasoning_outputs.md"
+    ],
+    "must_contain": [
+      "--tool-call-parser"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -313,10 +425,15 @@
   },
   {
     "id": "q029",
-    "category": "paraphrase",
-    "question": "What mechanism lets me keep a two-way connection open between the server and the client?",
-    "expected_sources": ["advanced/websockets.md"],
-    "must_contain": ["WebSocket"],
+    "category": "multi_chunk",
+    "question": "How do I reduce preemptions by tuning GPU memory settings?",
+    "expected_sources": [
+      "configuration/optimization.md",
+      "configuration/conserving_memory.md"
+    ],
+    "must_contain": [
+      "gpu_memory_utilization"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -324,10 +441,14 @@
   },
   {
     "id": "q030",
-    "category": "paraphrase",
-    "question": "How do I check that my endpoints behave correctly while developing?",
-    "expected_sources": ["tutorial/testing.md"],
-    "must_contain": ["TestClient"],
+    "category": "multi_chunk",
+    "question": "How do I benchmark a running server with the ShareGPT dataset?",
+    "expected_sources": [
+      "benchmarking/cli.md"
+    ],
+    "must_contain": [
+      "ShareGPT"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -336,9 +457,13 @@
   {
     "id": "q031",
     "category": "rare_term",
-    "question": "How do I use OAuth2PasswordBearer to obtain a token?",
-    "expected_sources": ["tutorial/security/first-steps.md", "tutorial/security/oauth2-jwt.md"],
-    "must_contain": ["OAuth2PasswordBearer"],
+    "question": "What is --prefix-match-unit used for?",
+    "expected_sources": [
+      "features/automatic_prefix_caching.md"
+    ],
+    "must_contain": [
+      "--prefix-match-unit"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -347,9 +472,13 @@
   {
     "id": "q032",
     "category": "rare_term",
-    "question": "When should I call websocket.accept()?",
-    "expected_sources": ["advanced/websockets.md"],
-    "must_contain": ["WebSocket"],
+    "question": "What is VLLM_CPU_OMP_THREADS_BIND used for?",
+    "expected_sources": [
+      "getting_started/installation/cpu.md"
+    ],
+    "must_contain": [
+      "VLLM_CPU_OMP_THREADS_BIND"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -358,9 +487,13 @@
   {
     "id": "q033",
     "category": "rare_term",
-    "question": "What does response_model_exclude_unset do?",
-    "expected_sources": ["tutorial/response-model.md"],
-    "must_contain": ["response_model_exclude_unset"],
+    "question": "What does --data-parallel-coordinator-startup-timeout-seconds control?",
+    "expected_sources": [
+      "serving/data_parallel_deployment.md"
+    ],
+    "must_contain": [
+      "--data-parallel-coordinator-startup-timeout-seconds"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -369,9 +502,13 @@
   {
     "id": "q034",
     "category": "rare_term",
-    "question": "How do I use APIRouter to split routes across modules?",
-    "expected_sources": ["tutorial/bigger-applications.md"],
-    "must_contain": ["APIRouter"],
+    "question": "What does collective_rpc reload_weights do?",
+    "expected_sources": [
+      "features/sleep_mode.md"
+    ],
+    "must_contain": [
+      "reload_weights"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -380,9 +517,13 @@
   {
     "id": "q035",
     "category": "rare_term",
-    "question": "How do I configure a lifespan handler for startup and shutdown?",
-    "expected_sources": ["advanced/events.md"],
-    "must_contain": ["lifespan"],
+    "question": "What is sleep_preserve_parameter_names for?",
+    "expected_sources": [
+      "features/sleep_mode.md"
+    ],
+    "must_contain": [
+      "sleep_preserve_parameter_names"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -391,9 +532,13 @@
   {
     "id": "q036",
     "category": "rare_term",
-    "question": "What is the purpose of the jsonable_encoder function?",
-    "expected_sources": ["tutorial/encoder.md"],
-    "must_contain": ["jsonable_encoder"],
+    "question": "What does blocks_per_chunk mean in KV offloading?",
+    "expected_sources": [
+      "features/kv_offloading_usage.md"
+    ],
+    "must_contain": [
+      "blocks_per_chunk"
+    ],
     "should_refuse": false,
     "verified": false,
     "verified_by": null,
@@ -401,72 +546,90 @@
   },
   {
     "id": "q037",
-    "category": "should_refuse",
-    "question": "How do I configure Apache Kafka as the message broker for background tasks?",
-    "expected_sources": [],
-    "must_contain": [],
-    "should_refuse": true,
-    "topic_terms": ["kafka"],
+    "category": "ambiguous_or_short",
+    "question": "Prefix caching?",
+    "expected_sources": [
+      "features/automatic_prefix_caching.md"
+    ],
+    "must_contain": [
+      "enable_prefix_caching"
+    ],
+    "should_refuse": false,
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q038",
-    "category": "should_refuse",
-    "question": "What is the recommended database sharding strategy for FastAPI with Postgres?",
-    "expected_sources": [],
-    "must_contain": [],
-    "should_refuse": true,
-    "topic_terms": ["sharding", "shard key", "shard"],
+    "category": "ambiguous_or_short",
+    "question": "LoRA?",
+    "expected_sources": [
+      "features/lora.md"
+    ],
+    "must_contain": [
+      "--enable-lora"
+    ],
+    "should_refuse": false,
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q039",
-    "category": "should_refuse",
-    "question": "How do I configure feature flags with LaunchDarkly in a FastAPI app?",
-    "expected_sources": [],
-    "must_contain": [],
-    "should_refuse": true,
-    "topic_terms": ["launchdarkly"],
+    "category": "ambiguous_or_short",
+    "question": "Metrics?",
+    "expected_sources": [
+      "usage/metrics.md"
+    ],
+    "must_contain": [
+      "/metrics"
+    ],
+    "should_refuse": false,
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q040",
-    "category": "should_refuse",
-    "question": "How do I set up mutual TLS client certificate authentication for a FastAPI service?",
-    "expected_sources": [],
-    "must_contain": [],
-    "should_refuse": true,
-    "topic_terms": ["mutual tls", "mtls", "client certificate"],
+    "category": "ambiguous_or_short",
+    "question": "Sleep mode?",
+    "expected_sources": [
+      "features/sleep_mode.md"
+    ],
+    "must_contain": [
+      "enable_sleep_mode"
+    ],
+    "should_refuse": false,
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q041",
-    "category": "should_refuse",
-    "question": "How do I configure Argo CD for GitOps-based deployment of a FastAPI service?",
-    "expected_sources": [],
-    "must_contain": [],
-    "should_refuse": true,
-    "topic_terms": ["argocd", "argo cd", "gitops"],
+    "category": "ambiguous_or_short",
+    "question": "Tool calling?",
+    "expected_sources": [
+      "features/tool_calling.md"
+    ],
+    "must_contain": [
+      "--tool-call-parser"
+    ],
+    "should_refuse": false,
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q042",
-    "category": "should_refuse",
-    "question": "How do I do A/B testing of FastAPI routes using an external service?",
-    "expected_sources": [],
-    "must_contain": [],
-    "should_refuse": true,
-    "topic_terms": ["a/b test", "ab test", "split.io", "optimizely"],
+    "category": "ambiguous_or_short",
+    "question": "Docker?",
+    "expected_sources": [
+      "deployment/docker.md"
+    ],
+    "must_contain": [
+      "vllm/vllm-openai"
+    ],
+    "should_refuse": false,
     "verified": false,
     "verified_by": null,
     "verified_at": null
@@ -474,11 +637,13 @@
   {
     "id": "q043",
     "category": "should_refuse",
-    "question": "How do I set up Jaeger distributed tracing across FastAPI services?",
+    "question": "How do I export a model to ONNX for use with vLLM?",
     "expected_sources": [],
     "must_contain": [],
     "should_refuse": true,
-    "topic_terms": ["jaeger"],
+    "topic_terms": [
+      "onnx"
+    ],
     "verified": false,
     "verified_by": null,
     "verified_at": null
@@ -486,77 +651,99 @@
   {
     "id": "q044",
     "category": "should_refuse",
-    "question": "How do I provision a FastAPI deployment with Terraform?",
+    "question": "How do I provision GPU instances for vLLM with Terraform?",
     "expected_sources": [],
     "must_contain": [],
     "should_refuse": true,
-    "topic_terms": ["terraform"],
+    "topic_terms": [
+      "terraform"
+    ],
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q045",
-    "category": "ambiguous_or_short",
-    "question": "CORS?",
-    "expected_sources": ["tutorial/cors.md"],
-    "must_contain": ["CORSMiddleware"],
-    "should_refuse": false,
+    "category": "should_refuse",
+    "question": "How do I submit a vLLM serving job through Slurm?",
+    "expected_sources": [],
+    "must_contain": [],
+    "should_refuse": true,
+    "topic_terms": [
+      "slurm"
+    ],
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q046",
-    "category": "ambiguous_or_short",
-    "question": "WebSockets?",
-    "expected_sources": ["advanced/websockets.md"],
-    "must_contain": ["WebSocket"],
-    "should_refuse": false,
+    "category": "should_refuse",
+    "question": "How do I log vLLM inference metrics to Weights & Biases?",
+    "expected_sources": [],
+    "must_contain": [],
+    "should_refuse": true,
+    "topic_terms": [
+      "wandb",
+      "weights & biases"
+    ],
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q047",
-    "category": "ambiguous_or_short",
-    "question": "Testing?",
-    "expected_sources": ["tutorial/testing.md"],
-    "must_contain": ["TestClient"],
-    "should_refuse": false,
+    "category": "should_refuse",
+    "question": "How do I fine-tune a model with QLoRA using vLLM?",
+    "expected_sources": [],
+    "must_contain": [],
+    "should_refuse": true,
+    "topic_terms": [
+      "qlora"
+    ],
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q048",
-    "category": "ambiguous_or_short",
-    "question": "Dependencies?",
-    "expected_sources": ["tutorial/dependencies/index.md"],
-    "must_contain": ["Depends"],
-    "should_refuse": false,
+    "category": "should_refuse",
+    "question": "How do I cache vLLM responses in Redis?",
+    "expected_sources": [],
+    "must_contain": [],
+    "should_refuse": true,
+    "topic_terms": [
+      "redis"
+    ],
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q049",
-    "category": "ambiguous_or_short",
-    "question": "OAuth2?",
-    "expected_sources": ["tutorial/security/first-steps.md", "tutorial/security/oauth2-jwt.md"],
-    "must_contain": ["OAuth2PasswordBearer"],
-    "should_refuse": false,
+    "category": "should_refuse",
+    "question": "How do I track vLLM model versions with MLflow?",
+    "expected_sources": [],
+    "must_contain": [],
+    "should_refuse": true,
+    "topic_terms": [
+      "mlflow"
+    ],
     "verified": false,
     "verified_by": null,
     "verified_at": null
   },
   {
     "id": "q050",
-    "category": "ambiguous_or_short",
-    "question": "Static files?",
-    "expected_sources": ["tutorial/static-files.md"],
-    "must_contain": ["StaticFiles"],
-    "should_refuse": false,
+    "category": "should_refuse",
+    "question": "How do I use DeepSpeed ZeRO-Inference with vLLM?",
+    "expected_sources": [],
+    "must_contain": [],
+    "should_refuse": true,
+    "topic_terms": [
+      "deepspeed",
+      "zero-inference"
+    ],
     "verified": false,
     "verified_by": null,
     "verified_at": null

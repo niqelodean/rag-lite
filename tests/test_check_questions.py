@@ -32,3 +32,10 @@ def test_unverified_question_must_not_claim_a_reviewer():
     assert "unverified question must have null 'verified_by' and 'verified_at'" in (
         _check_verification_metadata(q)
     )
+
+
+def test_flags_and_paths_match_as_contiguous_substrings():
+    text = "Run vllm serve --tensor-parallel-size 4 and scrape /metrics."
+    assert _phrase_match("--tensor-parallel-size", text)
+    assert _phrase_match("/metrics", text)
+    assert not _phrase_match("tensor", "tensorflow")
