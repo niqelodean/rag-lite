@@ -67,6 +67,9 @@ def main():
         if count % 20 == 0:
             print("downloaded", count, "files so far...")
 
+    # Record which revision this corpus is, so eval reports can cite it.
+    Path("data/docs_ref.txt").write_text(docs_ref + "\n", encoding="utf-8")
+
     print(f"done. total files: {count}; vLLM ref: {docs_ref}")
 
 

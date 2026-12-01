@@ -1,19 +1,27 @@
 """Retrieval eval harness for rag-lite.
 
 Usage:
-    python eval/runeval.py
+    python eval/runeval.py                 # also saves eval/baseline-vllm-hybrid.txt
+    python eval/runeval.py --out my.txt    # save somewhere else
+    python eval/runeval.py --no-save       # print only
 """
+import argparse
+import contextlib
+import hashlib
 import json
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean, median
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from retrieve import Retriever
+from retrieve import EMBEDDING_MODEL, MIN_SCORE, MIN_SIMILARITY, RRF_K, Retriever
 
 K = 5
 QUESTIONS_PATH = Path(__file__).parent / "questions.json"
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_OUT = Path(__file__).parent / "baseline-vllm-hybrid.txt"
 
 
 def _build_retriever():
@@ -136,7 +144,65 @@ def summarise_refuse(subset):
     }
 
 
+class _Tee:
+    """Write to the terminal and to a buffer at the same time."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.parts = []
+
+    def write(self, text):
+        self.stream.write(text)
+        self.parts.append(text)
+
+    def flush(self):
+        self.stream.flush()
+
+
+def _sha256(path):
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return "unavailable (run chunk.py first)"
+
+
+def provenance_header(n_questions):
+    """Lines that tie a result file to one corpus and one retriever setting."""
+    ref_file = ROOT / "data" / "docs_ref.txt"
+    ref = ref_file.read_text().strip() if ref_file.exists() else "unknown (re-run ingest.py)"
+    return "\n".join([
+        "RAG-lite retrieval evaluation",
+        "=============================",
+        f"Run at: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+        f"Questions: {n_questions} (eval/questions.json)",
+        f"Retriever: BM25 + {EMBEDDING_MODEL}, RRF_K={RRF_K}, k={K}, "
+        f"MIN_SCORE={MIN_SCORE}, MIN_SIMILARITY={MIN_SIMILARITY}",
+        f"Docs ref: {ref}",
+        f"data/chunks.json SHA-256: {_sha256(ROOT / 'data' / 'chunks.json')}",
+        "",
+        "",
+    ])
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(DEFAULT_OUT), help="where to save the report")
+    ap.add_argument("--no-save", action="store_true", help="print only, write no file")
+    args = ap.parse_args()
+
+    tee = _Tee(sys.stdout)
+    with contextlib.redirect_stdout(tee):
+        _run()
+    if not args.no_save:
+        with open(args.out, "w", encoding="utf-8") as f:
+            with open(QUESTIONS_PATH) as q:
+                n = len(json.load(q))
+            f.write(provenance_header(n))
+            f.write("".join(tee.parts))
+        print(f"\nSaved report to {args.out}")
+
+
+def _run():
     with open(QUESTIONS_PATH) as f:
         questions = json.load(f)
 
