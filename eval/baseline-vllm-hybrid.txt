@@ -1,5 +1,15 @@
+RAG-lite retrieval evaluation
+=============================
+Run at: 2026-12-03 12:52 UTC
+Questions: 50 (eval/questions.json)
+Retriever: BM25 + all-MiniLM-L6-v2, RRF_K=60, k=5, MIN_SCORE=1.0, MIN_SIMILARITY=0.0
+Docs ref: 203b1554d011d6cc8c7ea07c8a413340f149b70a
+data/chunks.json SHA-256: b73edeea5ba496948f5c93296b23468c9514cf9267476d4f20f9cd4d8f7fa3d1
+
 Loading all-MiniLM-L6-v2...
-Loaded cached embeddings from data/embeddings.npz
+Embedding cache is out of date; rebuilding...
+Encoding 2822 chunks...
+Saved embeddings to embeddings.npz
 ANSWERABLE QUESTIONS
 category                  n    h@1    h@3    h@5    mrr    r@5   ev@5
 ---------------------------------------------------------------------
