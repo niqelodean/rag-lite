@@ -7,9 +7,11 @@ Usage:
 """
 import argparse
 import contextlib
+import hashlib
 import json
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean, median
 
@@ -155,6 +157,31 @@ class _Tee:
         self.stream.flush()
 
 
+def _sha256(path):
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return "unavailable (run chunk.py first)"
+
+
+def provenance_header(n_questions):
+    """Lines that tie a result file to one corpus and one retriever setting."""
+    ref_file = ROOT / "data" / "docs_ref.txt"
+    ref = ref_file.read_text().strip() if ref_file.exists() else "unknown (re-run ingest.py)"
+    return "\n".join([
+        "RAG-lite retrieval evaluation",
+        "=============================",
+        f"Run at: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+        f"Questions: {n_questions} (eval/questions.json)",
+        f"Retriever: BM25 + {EMBEDDING_MODEL}, RRF_K={RRF_K}, k={K}, "
+        f"MIN_SCORE={MIN_SCORE}, MIN_SIMILARITY={MIN_SIMILARITY}",
+        f"Docs ref: {ref}",
+        f"data/chunks.json SHA-256: {_sha256(ROOT / 'data' / 'chunks.json')}",
+        "",
+        "",
+    ])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="where to save the report")
@@ -167,6 +194,8 @@ def main():
         
     if not args.no_save:
         with open(args.out, "w", encoding="utf-8") as f:
+            with open(QUESTIONS_PATH, encoding="utf-8") as q:
+                f.write(provenance_header(len(json.load(q))))
             f.write("".join(tee.parts))
         print(f"\nSaved report to {args.out}")
 

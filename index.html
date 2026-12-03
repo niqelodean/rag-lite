@@ -15,7 +15,7 @@
             // Keep the system theme when browser storage is unavailable.
         }
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.min.js"></script>
     <style>
         :root {
@@ -438,7 +438,12 @@
         }
 
         function renderMarkdown(markdown) {
-            return window.marked ? window.marked.parse(markdown) : renderBasicMarkdown(markdown);
+            // Model output is untrusted: only use marked's raw HTML if DOMPurify is
+            // there to sanitize it, otherwise fall back to the escaping renderer.
+            if (window.marked && window.DOMPurify) {
+                return window.DOMPurify.sanitize(window.marked.parse(markdown));
+            }
+            return renderBasicMarkdown(markdown);
         }
 
         function consumeStreamLine(line, onSources, onAnswer) {
@@ -503,7 +508,7 @@
 
                 setLoading(false);
                 if (fullAnswer.trim()) {
-                    answerContent.innerHTML = DOMPurify.sanitize(renderMarkdown(fullAnswer));
+                    answerContent.innerHTML = renderMarkdown(fullAnswer);
                 } else {
                     answerContent.textContent = "No answer was received.";
                 }

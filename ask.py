@@ -70,47 +70,52 @@ def answer(question, retriever, k=3):
     except Exception as e:
         return {"answer": f"LLM call failed: {str(e)}", "sources": []}
 
-    if "Not found in the docs" in text:
-        return {"answer": "Not found in the docs.", "sources": []}
+    if is_refusal(text):
+        return {"answer": REFUSAL, "sources": []}
 
     sources = list(dict.fromkeys([c["source"] for c in chunks]))
     return {"answer": text, "sources": sources}
 
+REFUSAL = "Not found in the docs."
+
+
+def is_refusal(text):
+    """True if the model's reply is the refusal sentence (ignoring case, quotes
+    and surrounding whitespace). Anything after the sentence is ignored."""
+    cleaned = text.strip().strip("\"'`*").strip().lower()
+    return cleaned.startswith(REFUSAL.lower().rstrip("."))
+
+
 def stream_answer(question, retriever, k=3):
     question = question.strip(' "\'')
     chunks = retriever.search(question, k)
-    
+
     if not chunks:
-        yield json.dumps({"type": "answer", "text": "Not found in the docs."}) + "\n"
+        yield json.dumps({"type": "answer", "text": REFUSAL}) + "\n"
         return
 
     context = build_context(chunks)
     full_prompt = f"{SYSTEM_PROMPT}\n\nCONTEXT:\n{context}\n\nQUESTION: {question}"
-
     sources = list(dict.fromkeys([c["source"] for c in chunks]))
-    
-    # Buffer the first few tokens to check if it's a refusal
-    is_refusal = False
-    buffer = ""
-    token_stream = stream_llm(full_prompt)
-    
-    try:
-        first_token = next(token_stream)
-        buffer += first_token
-        if buffer.strip().startswith("Not found"):
-            is_refusal = True
-    except StopIteration:
-        pass
 
-    if is_refusal:
-        yield json.dumps({"type": "answer", "text": "Not found in the docs."}) + "\n"
+    # Ollama streams a few characters at a time ("Not", " found", ...), so a
+    # single token can't reveal a refusal. Hold back tokens until there is
+    # enough text to tell, then decide before sending sources.
+    token_stream = stream_llm(full_prompt)
+    held = []
+    held_text = ""
+    for token in token_stream:
+        held.append(token)
+        held_text += token
+        if len(held_text.strip()) >= len(REFUSAL) + 2:
+            break
+
+    if is_refusal(held_text):
+        yield json.dumps({"type": "answer", "text": REFUSAL}) + "\n"
         return
-    
-    # If we get here, it's a real answer. Send the sources first.
+
     yield json.dumps({"type": "sources", "sources": sources}) + "\n"
-    
-    # Yield the buffer and the rest of the stream
-    if buffer:
-        yield json.dumps({"type": "answer", "text": buffer}) + "\n"
+    for token in held:
+        yield json.dumps({"type": "answer", "text": token}) + "\n"
     for token in token_stream:
         yield json.dumps({"type": "answer", "text": token}) + "\n"

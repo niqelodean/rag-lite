@@ -120,10 +120,10 @@ Retrieval results on the vLLM corpus (`k = 5`, 42 answerable questions, 2,822 ch
 | Hit @ 3 | 0.86 | 0.83 |
 | Hit @ 5 | 0.93 | 0.93 |
 | MRR | 0.66 | 0.66 |
-| Recall @ 5 | — | 0.88 |
-| Evidence @ 5 | — | 0.76 |
+| Recall @ 5 | 0.87 | 0.88 |
+| Evidence @ 5 | 0.81 | 0.76 |
 
-*[`eval/bm25_only.py`](eval/bm25_only.py) reports Hit@1/3/5 and MRR using the same chunks and `MIN_SCORE = 1.0` without loading `all-MiniLM-L6-v2`.*
+*[`eval/bm25_only.py`](eval/bm25_only.py) reports the same metrics as `runeval.py` using the same chunks and `MIN_SCORE = 1.0` without loading `all-MiniLM-L6-v2`.*
 
 Hybrid Hit@5 by category (recorded in [`eval/baseline-vllm-hybrid.txt`](eval/baseline-vllm-hybrid.txt)):
 
@@ -147,7 +147,8 @@ Three answerable questions miss at `k = 5` in hybrid search: `q020` (`paraphrase
 - [`scripts/inspect-chunk.py`](scripts/inspect-chunk.py) — inspect chunk count, metadata, and previews from `data/chunks.json`
 - [`scripts/docs-check.py`](scripts/docs-check.py) — count downloaded `.md` files per folder in `data/docs/`
 - [`scripts/bench.py`](scripts/bench.py) — benchmark Ollama generation speed/latency against a running local server
-- [`check_misses.py`](check_misses.py) — inspect top-3 retrieved sources for missed question IDs
+- [`scripts/check_misses.py`](scripts/check_misses.py) — show the top-5 retrieved sources for given question IDs (`python scripts/check_misses.py q020 q021`)
+- [`scripts/review_questions.py`](scripts/review_questions.py) — print each question beside the evidence in its expected sources, to check labels before marking them verified
 
 ## Limitations
 

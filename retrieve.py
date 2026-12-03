@@ -146,8 +146,7 @@ class Retriever:
 
         try:
             np.savez(self.cache_path, embeddings=embeddings, fingerprint=np.array(fingerprint))
-            # FIXED: Removed the absolute file path
-            print("Saved embeddings to data/embeddings.npz")
+            print(f"Saved embeddings to {os.path.basename(self.cache_path)}")
         except OSError as e:
             print(f"Could not save embedding cache ({e}); continuing without it.")
         return embeddings

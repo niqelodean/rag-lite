@@ -57,7 +57,7 @@ def main():
     overall = summarise_answerable(answerable_rows)
 
     print("\nANSWERABLE QUESTIONS (BM25 ONLY)")
-    hdr = f"{'category':<22} {'n':>4} {'h@1':>6} {'h@3':>6} {'h@5':>6} {'mrr':>6}"
+    hdr = f"{'category':<22} {'n':>4} {'h@1':>6} {'h@3':>6} {'h@5':>6} {'mrr':>6} {'r@5':>6} {'ev@5':>6}"
     print(hdr)
     print("-" * len(hdr))
 
@@ -65,13 +65,15 @@ def main():
         return f"{v:.2f}" if isinstance(v, float) else ("-" if v is None else str(v))
 
     print(f"{'overall':<22} {overall['n']:>4} {_fmt(overall['hit@1']):>6} {_fmt(overall['hit@3']):>6} "
-          f"{_fmt(overall['hit@5']):>6} {_fmt(overall['mrr']):>6}")
+          f"{_fmt(overall['hit@5']):>6} {_fmt(overall['mrr']):>6} "
+          f"{_fmt(overall['recall@5']):>6} {_fmt(overall['evidence@5']):>6}")
           
     categories = sorted({r["category"] for r in rows if r.get("category") and r["category"] != "should_refuse"})
     for cat in categories:
         s = summarise_answerable([r for r in rows if r["category"] == cat])
         print(f"{cat:<22} {s['n']:>4} {_fmt(s['hit@1']):>6} {_fmt(s['hit@3']):>6} "
-              f"{_fmt(s['hit@5']):>6} {_fmt(s['mrr']):>6}")
+              f"{_fmt(s['hit@5']):>6} {_fmt(s['mrr']):>6} "
+              f"{_fmt(s['recall@5']):>6} {_fmt(s['evidence@5']):>6}")
 
 if __name__ == "__main__":
     main()
