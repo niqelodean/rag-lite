@@ -56,26 +56,49 @@ MIN_SIMILARITY = 0.0
 # Reciprocal Rank Fusion constant: larger values flatten the gap between ranks.
 RRF_K = 60
 
-EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
+BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+RERANK_CANDIDATES = 25
 
 
 class SentenceTransformerEmbedder:
     """Default embedder. Imported lazily so that code which injects its own
     embedder (tests, benchmarks) does not need torch installed."""
 
-    name = EMBEDDING_MODEL
+    name = EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 
-    def __init__(self, model_name=EMBEDDING_MODEL):
+    def __init__(self, model_name=EMBEDDING_MODEL, query_prefix=None):
         from sentence_transformers import SentenceTransformer
 
         print(f"Loading {model_name}...")
         self.name = model_name
+        if query_prefix is None:
+            query_prefix = BGE_QUERY_PREFIX if "bge-" in model_name.lower() else ""
+        self.query_prefix = query_prefix
         self._model = SentenceTransformer(model_name)
 
     def encode(self, texts):
         return self._model.encode(
             texts, batch_size=32, show_progress_bar=len(texts) > 64
         )
+
+    def encode_query(self, query):
+        return self.encode([self.query_prefix + query])
+
+
+class CrossEncoderReranker:
+    """Default reranker. Imported lazily so tests without torch still run."""
+
+    def __init__(self, model_name=RERANKER_MODEL):
+        from sentence_transformers import CrossEncoder
+
+        print(f"Loading reranker {model_name}...")
+        self.name = model_name
+        self._model = CrossEncoder(model_name)
+
+    def predict(self, pairs):
+        return self._model.predict(pairs)
 
 
 def _normalize(vectors):
@@ -100,7 +123,7 @@ class Retriever:
         automatically whenever the chunks or the model change.
     """
 
-    def __init__(self, chunks_path="data/chunks.json", embedder=None, cache_path=None):
+    def __init__(self, chunks_path="data/chunks.json", embedder=None, cache_path=None, reranker=None):
         with open(chunks_path, encoding="utf-8") as f:
             self.chunks = json.load(f)
 
@@ -114,6 +137,17 @@ class Retriever:
             cache_path = os.path.join(os.path.dirname(os.path.abspath(chunks_path)), "embeddings.npz")
         self.cache_path = cache_path
         self.embeddings = self._load_or_build_embeddings()
+
+        # 3. Reranker (auto-loaded only when using the default embedder, or when
+        #    explicitly passed; pass reranker=False to disable)
+        if reranker is False:
+            self.reranker = None
+        elif reranker is not None:
+            self.reranker = reranker
+        elif embedder is None:
+            self.reranker = CrossEncoderReranker()
+        else:
+            self.reranker = None
 
     # ------------------------------------------------------------------ cache
 
@@ -155,7 +189,11 @@ class Retriever:
 
     def semantic_scores(self, query):
         """Cosine similarity of the query to every chunk, in chunk order."""
-        query_vector = _normalize(self.embedder.encode([query]))[0]
+        if hasattr(self.embedder, "encode_query"):
+            raw = self.embedder.encode_query(query)
+        else:
+            raw = self.embedder.encode([query])
+        query_vector = _normalize(raw)[0]
         return self.embeddings @ query_vector
 
     def raw_scores(self, query):
@@ -198,7 +236,20 @@ class Retriever:
 
         merged = sorted(rrf_scores.items(), key=lambda x: (-x[1], x[0]))
 
-        # 4. Prefer one chunk per source; fill any remaining slots afterwards.
+        # 4. Optional cross-encoder reranking over top RRF candidates.
+        if self.reranker is not None and merged:
+            candidates = merged[: max(k, RERANK_CANDIDATES)]
+            pairs = [(query, self.chunks[i]["text"]) for i, _ in candidates]
+            rerank_scores = self.reranker.predict(pairs)
+            merged = [
+                (i, float(score))
+                for (i, _), score in sorted(
+                    zip(candidates, rerank_scores),
+                    key=lambda item: (-float(item[1]), item[0][0]),
+                )
+            ]
+
+        # 5. Prefer one chunk per source; fill any remaining slots afterwards.
         results = []
         seen_sources = set()
         deferred = []

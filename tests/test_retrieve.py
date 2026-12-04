@@ -275,3 +275,37 @@ def test_raw_scores_are_bm25_only_and_sorted(retriever):
     assert scores == sorted(scores, reverse=True)
     assert retriever.chunks[ranked[0][0]]["source"] == "tutorial/path-params.md"
     assert retriever.raw_scores("how do I") == []
+
+
+def test_semantic_scores_uses_encode_query_when_available(chunks_path):
+    class QueryPrefixEmbedder(BagOfWordsEmbedder):
+        def __init__(self):
+            super().__init__(name="query-prefix")
+            self.queries = []
+
+        def encode_query(self, query):
+            self.queries.append(query)
+            return self.encode(["prefix " + query])
+
+    embedder = QueryPrefixEmbedder()
+    r = Retriever(str(chunks_path), embedder=embedder)
+    r.semantic_scores("cors")
+    assert embedder.queries == ["cors"]
+
+
+def test_reranker_reorders_candidates(chunks_path):
+    class FakeReranker:
+        def predict(self, pairs):
+            # Prefer whichever chunk mentions "TestClient"
+            return [10.0 if "TestClient" in text else 1.0 for _, text in pairs]
+
+    r = Retriever(str(chunks_path), embedder=BagOfWordsEmbedder(), reranker=FakeReranker())
+    results = r.search("cors testing", k=3)
+    assert results[0]["source"] == "tutorial/testing.md"
+    assert results[0]["score"] == 10.0
+
+
+def test_reranker_false_disables_reranking(chunks_path):
+    r = Retriever(str(chunks_path), embedder=BagOfWordsEmbedder(), reranker=False)
+    assert r.reranker is None
+    assert r.search("cors")[0]["source"] == "tutorial/cors.md"
