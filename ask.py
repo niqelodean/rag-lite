@@ -1,6 +1,8 @@
 import json
 import requests
 
+LLM_MODEL = "qwen2.5:3b"
+
 # Centralized prompt so /ask and /ask/stream never mismatch
 SYSTEM_PROMPT = """You are a strict documentation assistant. 
 Your ONLY job is to answer the user's question using the provided context.
@@ -21,12 +23,12 @@ def call_llm(prompt):
     response = requests.post(
         "http://localhost:11434/api/generate",
         json={
-            "model": "lfm3:1.7b", 
+            "model": LLM_MODEL, 
             "prompt": prompt,
             "stream": False,
-            "options": {"temperature": 0.0}
+            "options": {"temperature": 0.0, "num_predict": 256}
         },
-        timeout=60  # Added timeout
+        timeout=180
     )
     response.raise_for_status()
     return response.json()["response"]
@@ -36,13 +38,13 @@ def stream_llm(prompt):
         response = requests.post(
             "http://localhost:11434/api/generate",
             json={
-                "model": "lfm3:1.7b",
+                "model": LLM_MODEL,
                 "prompt": prompt,
                 "stream": True,
-                "options": {"temperature": 0.0}
+                "options": {"temperature": 0.0, "num_predict": 256}
             },
             stream=True,
-            timeout=60  # Added timeout
+            timeout=180
         )
         response.raise_for_status()
         for line in response.iter_lines():

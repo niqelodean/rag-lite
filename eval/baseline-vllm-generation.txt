@@ -1,0 +1,42 @@
+RAG-lite generation & refusal evaluation
+========================================
+Run at: 2026-12-06 17:43 UTC
+Questions: 50 (eval/questions.json)
+Retriever: BM25 + BAAI/bge-small-en-v1.5 + cross-encoder/ms-marco-MiniLM-L-6-v2, k=5
+Generator: Ollama qwen2.5:3b (temperature=0.0)
+Docs ref: 203b1554d011d6cc8c7ea07c8a413340f149b70a
+data/chunks.json SHA-256: b73edeea5ba496948f5c93296b23468c9514cf9267476d4f20f9cd4d8f7fa3d1
+
+Loading BAAI/bge-small-en-v1.5...
+Loaded cached embeddings from data/embeddings.npz
+Loading reranker cross-encoder/ms-marco-MiniLM-L-6-v2...
+ANSWERABLE QUESTIONS (End-to-End)
+category                  n  false_ref  src_hit  must_pass  must_rate
+---------------------------------------------------------------------
+overall                  42       0.07     0.86       0.62       0.62
+ambiguous_or_short        6          0     0.67       0.17       0.17
+multi_chunk               6          0        1       0.33       0.33
+paraphrase                6       0.33     0.67       0.33       0.33
+rare_term                 6          0        1          1       1.00
+single_fact              18       0.06     0.89       0.83       0.83
+
+SHOULD_REFUSE (LLM Refusal)
+  n=8  refused_correctly=8/8  refusal_accuracy=1.00
+
+Answerable misses / false refusals (16):
+  q012     [single_fact         ] MISSING_TERMS
+  q015     [single_fact         ] MISSING_TERMS
+  q016     [single_fact         ] FALSE_REFUSAL
+  q019     [paraphrase          ] MISSING_TERMS
+  q020     [paraphrase          ] FALSE_REFUSAL
+  q022     [paraphrase          ] FALSE_REFUSAL
+  q024     [paraphrase          ] MISSING_TERMS
+  q025     [multi_chunk         ] MISSING_TERMS
+  q026     [multi_chunk         ] MISSING_TERMS
+  q027     [multi_chunk         ] MISSING_TERMS
+  q029     [multi_chunk         ] MISSING_TERMS
+  q037     [ambiguous_or_short  ] MISSING_TERMS
+  q038     [ambiguous_or_short  ] MISSING_TERMS
+  q040     [ambiguous_or_short  ] MISSING_TERMS
+  q041     [ambiguous_or_short  ] MISSING_TERMS
+  q042     [ambiguous_or_short  ] MISSING_TERMS

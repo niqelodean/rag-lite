@@ -14,13 +14,13 @@ The corpus started as the FastAPI docs and was switched to vLLM's; the FastAPI-e
 The pipeline downloads the vLLM documentation, chunks it into passages, retrieves candidates with lexical and semantic search, fuses the rankings, and sends the selected context to a local language model:
 
 ```text
-Ingest → Chunk → Hybrid Retrieve (BM25 + BAAI/bge-small-en-v1.5) → RRF → Rerank (ms-marco-MiniLM-L-6-v2) → Ollama (lfm3:1.7b)
+Ingest → Chunk → Hybrid Retrieve (BM25 + BAAI/bge-small-en-v1.5) → RRF → Rerank (ms-marco-MiniLM-L-6-v2) → Ollama (qwen2.5:3b)
 ```
 
 - **[`ingest.py`](ingest.py)** downloads Markdown files under `docs/` from `vllm-project/vllm` at the pinned commit `203b1554d011d6cc8c7ea07c8a413340f149b70a` (override with `--ref <sha>`), skipping `*.template.md` scaffolding while keeping `*.inc.md` fragments, and records the commit in `data/docs_ref.txt`.
 - **[`chunk.py`](chunk.py)** strips MkDocs-only syntax (front matter, `--8<--` include directives, HTML comments, image lines) while rewriting admonitions and tabs into searchable labels, drops non-doc folders (`api/`, `community/`, `governance/`, `examples/`, `mkdocs/`, `assets/`), top-level `README.md`, and `*.template.md`, splits on `##`/`###` headings (ignoring fenced code blocks), breaks long sections on blank lines then single lines (`MAX_CHARS = 1500`), merges tiny pieces (`MIN_CHARS = 150`), and writes **2,822 chunks across 243 sources** to `data/chunks.json`.
 - **[`retrieve.py`](retrieve.py)** combines BM25 (`rank-bm25` with custom stopword removal, `MIN_SCORE = 1.0`) and `BAAI/bge-small-en-v1.5` cosine similarity (`MIN_SIMILARITY = 0.0`, with BGE query prefixing) via Reciprocal Rank Fusion (`RRF_K = 60`), reranks the top `25` candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2`, and prefers one chunk per source file before filling remaining slots. Normalized chunk embeddings and a SHA-256 fingerprint of model + chunk texts are cached in `data/embeddings.npz`.
-- **[`ask.py`](ask.py)** builds numbered source context and queries local Ollama (`lfm3:1.7b`, `temperature = 0.0`) with a strict prompt instructing it to reply exactly `Not found in the docs.` when the answer is absent. Both `answer()` and `stream_answer()` normalize refusals and suppress sources on refusal.
+- **[`ask.py`](ask.py)** builds numbered source context and queries local Ollama (`qwen2.5:3b`, `temperature = 0.0`, `num_predict = 256`) with a strict prompt instructing it to reply exactly `Not found in the docs.` when the answer is absent. Both `answer()` and `stream_answer()` normalize refusals and suppress sources on refusal.
 - **[`main.py`](main.py) & [`index.html`](index.html)** serve the FastAPI backend and a single-page UI with streaming NDJSON responses, light/dark theme persistence, and `marked` + `DOMPurify` Markdown rendering.
 
 ## Features
@@ -29,7 +29,7 @@ Ingest → Chunk → Hybrid Retrieve (BM25 + BAAI/bge-small-en-v1.5) → RRF →
 - **RRF + Cross-Encoder reranking:** Fuses BM25 and semantic rankings (`1 / (RRF_K + rank)`), reranks the top 25 candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2`, and applies source diversity deduplication.
 - **Embedding cache:** Automatically reuses `data/embeddings.npz` unless the chunk texts or embedding model change.
 - **Streaming & LLM-layer refusal:** `/ask/stream` buffers the opening tokens to detect refusals before emitting source citations; both `/ask` and `/ask/stream` return no sources when refusing.
-- **Evaluation & test suite:** 50-question retrieval suite in `eval/` (42 answerable across 5 categories + 8 out-of-scope refusal questions) and 89 unit tests in `tests/` runnable without `torch` or `sentence-transformers`.
+- **Evaluation & test suite:** 50-question retrieval and end-to-end generation/refusal suites in `eval/` (42 answerable across 5 categories + 8 out-of-scope refusal questions) and 95 unit tests in `tests/` runnable without `torch` or `sentence-transformers`.
 
 ## Getting Started
 
@@ -37,7 +37,7 @@ Ingest → Chunk → Hybrid Retrieve (BM25 + BAAI/bge-small-en-v1.5) → RRF →
 
 - Python 3.10 or newer (CI tests on Python 3.12, 3.13, and 3.14)
 - Python dependencies from [`requirements.txt`](requirements.txt)
-- [Ollama](https://ollama.com/) with the `lfm3:1.7b` model pulled
+- [Ollama](https://ollama.com/) with the `qwen2.5:3b` model pulled
 - Internet access on first run to download the vLLM docs, the `BAAI/bge-small-en-v1.5` and `cross-encoder/ms-marco-MiniLM-L-6-v2` models, and `marked`/`DOMPurify` in the browser UI
 
 Create and activate a virtual environment, then install dependencies:
@@ -66,7 +66,7 @@ If you re-run `ingest.py` with a different `--ref`, delete `data/docs/` first so
 Pull the local LLM and start Ollama in a separate terminal:
 
 ```bash
-ollama pull lfm3:1.7b
+ollama pull qwen2.5:3b
 ollama serve
 ```
 
@@ -97,7 +97,7 @@ pip install -r requirements-test.txt
 pytest
 ```
 
-All **89 tests** across [`tests/`](tests/) cover chunking, retrieval/RRF/reranking/cache invalidation, question validation, similarity reporting, ingestion path filtering, evaluation scoring, and refusal handling.
+All **95 tests** across [`tests/`](tests/) cover chunking, retrieval/RRF/reranking/cache invalidation, question validation, similarity reporting, ingestion path filtering, retrieval and generation evaluation scoring, and refusal handling.
 
 ## Evaluation
 
@@ -108,6 +108,7 @@ Validate the question set against `data/chunks.json` and run the evaluations fro
 ```bash
 python eval/check_questions.py      # checks expected_sources, must_contain, topic_terms, and verification fields
 python eval/runeval.py              # hybrid eval; saves eval/baseline-vllm-hybrid.txt (use --no-save to print only)
+python eval/eval_generation.py      # end-to-end RAG + refusal eval against Ollama; saves eval/baseline-vllm-generation.txt
 python eval/bm25_only.py            # BM25-only eval with embeddings disabled (same MIN_SCORE = 1.0)
 python eval/similarity_report.py    # compares top cosine similarities for answerable vs should_refuse
 ```
@@ -140,6 +141,18 @@ Four answerable questions miss at `k = 5` in hybrid + rerank search: `q015` (`si
 **Hybrid search matches BM25 overall on this corpus.** Because many vLLM queries include exact CLI flags or environment variables, BM25 already performs strongly (and matches or edges out hybrid on `Hit@3` and `paraphrase` here). On the earlier FastAPI corpus in [`eval/archive-fastapi/`](eval/archive-fastapi/), hybrid search raised Hit@5 from 0.81 to 0.95 and paraphrase Hit@5 from 0.33 to 0.83.
 
 **Refusal evaluation (`n = 8`):** Out-of-scope questions produce raw BM25 top scores from **9.08 to 18.36** (median **12.71**), overlapping with the lowest answerable raw BM25 score (**7.49**). `empty_rate` is `0.0`, so score thresholds cannot separate out-of-scope queries and refusal relies on the LLM prompt in [`ask.py`](ask.py).
+
+End-to-end generation & refusal results with `qwen2.5:3b` (`k = 5`, recorded in [`eval/baseline-vllm-generation.txt`](eval/baseline-vllm-generation.txt)):
+
+| Category | n | False Refusal | Source Hit | `must_pass` |
+| --- | ---: | ---: | ---: | ---: |
+| **Overall (answerable)** | 42 | 0.07 | 0.86 | 0.62 |
+| `single_fact` | 18 | 0.06 | 0.89 | 0.83 |
+| `rare_term` | 6 | 0.00 | 1.00 | 1.00 |
+| `multi_chunk` | 6 | 0.00 | 1.00 | 0.33 |
+| `paraphrase` | 6 | 0.33 | 0.67 | 0.33 |
+| `ambiguous_or_short` | 6 | 0.00 | 0.67 | 0.17 |
+| **`should_refuse`** | 8 | — | — | **1.00** (8/8 refused) |
 
 ## Utility Scripts
 
