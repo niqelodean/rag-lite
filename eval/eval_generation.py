@@ -14,6 +14,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean
+from retrieve import EMBEDDING_MODEL, RERANKER_MODEL, RERANK_CANDIDATES, RERANK_WEIGHT, Retriever
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ask import LLM_MODEL, answer, is_refusal
@@ -141,13 +142,13 @@ def provenance_header(n_questions, k, model=LLM_MODEL):
         f"Run at: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
         f"Questions: {n_questions} (eval/questions.json)",
         f"Retriever: BM25 + {EMBEDDING_MODEL} + {RERANKER_MODEL}, k={k}",
-        f"Generator: Ollama {model} (temperature=0.0)",
+        f"Rerank: candidates={RERANK_CANDIDATES}, weight={RERANK_WEIGHT}",
+        f"Generator: Ollama {model} (temperature=0.0, num_predict=256, timeout=180)",
         f"Docs ref: {ref}",
         f"data/chunks.json SHA-256: {_sha256(ROOT / 'data' / 'chunks.json')}",
         "",
         "",
     ])
-
 
 def _run(k=DEFAULT_K, limit=None, model=LLM_MODEL, think=None):
     with open(QUESTIONS_PATH, encoding="utf-8") as f:

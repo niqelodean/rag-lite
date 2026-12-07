@@ -67,7 +67,7 @@ class SentenceTransformerEmbedder:
     """Default embedder. Imported lazily so that code which injects its own
     embedder (tests, benchmarks) does not need torch installed."""
 
-    name = EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
+    name = EMBEDDING_MODEL
 
     def __init__(self, model_name=EMBEDDING_MODEL, query_prefix=None):
         from sentence_transformers import SentenceTransformer
@@ -117,7 +117,11 @@ class Retriever:
     using Reciprocal Rank Fusion.
 
     embedder: any object with `encode(list_of_str) -> 2D array`. Defaults to
-        sentence-transformers all-MiniLM-L6-v2, loaded on first use.
+        sentence-transformers BAAI/bge-small-en-v1.5, loaded on first use.
+        May also provide `encode_query(str)` for model-specific query prefixes.
+    reranker: any object with `predict(pairs) -> scores`. Defaults to
+        cross-encoder/ms-marco-MiniLM-L-6-v2 when using the default embedder.
+        Pass `False` to disable reranking, or an instance to inject your own.
     cache_path: where chunk embeddings are cached. Defaults to
         `embeddings.npz` next to the chunks file. The cache stores a
         fingerprint of the model name and chunk text, so it is rebuilt
@@ -257,28 +261,30 @@ class Retriever:
         seen_sources = set()
         deferred = []
 
-        for i, rrf_score in merged:
+        for i, score in merged:
             chunk = self.chunks[i]
             if chunk["source"] in seen_sources:
-                deferred.append((i, rrf_score))
+                deferred.append((i, score))
                 continue
             seen_sources.add(chunk["source"])
-            results.append(self._result(chunk, rrf_score))
+            results.append(self._result(chunk, score))
             if len(results) >= k:
                 return results
 
-        for i, rrf_score in deferred:
-            results.append(self._result(self.chunks[i], rrf_score))
+        for i, score in deferred:
+            results.append(self._result(self.chunks[i], score))
             if len(results) >= k:
                 break
 
         return results
 
     @staticmethod
-    def _result(chunk, rrf_score):
+    def _result(chunk, score):
         return {
             "text": chunk["text"],
             "source": chunk["source"],
             "heading": chunk.get("heading", ""),
-            "score": rrf_score,  # RRF score (about 0.016 to 0.033), not BM25
+            # Blended CE/RRF score in [0, 1] when reranking is enabled;
+            # raw RRF score (about 0.016 to 0.033) when it is disabled.
+            "score": score,
         }
