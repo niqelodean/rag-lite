@@ -19,30 +19,36 @@ def build_context(chunks):
         context_parts.append(f"[{i+1}] Source: {c['source']}\n{c['text']}\n")
     return "\n".join(context_parts)
 
-def call_llm(prompt):
+def call_llm(prompt, model=LLM_MODEL, think=None):
+    payload = {
+        "model": model,
+        "prompt": prompt,
+        "stream": False,
+        "options": {"temperature": 0.0, "num_predict": 256},
+    }
+    if think is not None:
+        payload["think"] = think
     response = requests.post(
         "http://localhost:11434/api/generate",
-        json={
-            "model": LLM_MODEL, 
-            "prompt": prompt,
-            "stream": False,
-            "options": {"temperature": 0.0, "num_predict": 256}
-        },
+        json=payload,
         timeout=180
     )
     response.raise_for_status()
     return response.json()["response"]
 
-def stream_llm(prompt):
+def stream_llm(prompt, model=LLM_MODEL, think=None):
     try:
+        payload = {
+            "model": model,
+            "prompt": prompt,
+            "stream": True,
+            "options": {"temperature": 0.0, "num_predict": 256},
+        }
+        if think is not None:
+            payload["think"] = think
         response = requests.post(
             "http://localhost:11434/api/generate",
-            json={
-                "model": LLM_MODEL,
-                "prompt": prompt,
-                "stream": True,
-                "options": {"temperature": 0.0, "num_predict": 256}
-            },
+            json=payload,
             stream=True,
             timeout=180
         )
@@ -58,7 +64,7 @@ def stream_llm(prompt):
     except requests.exceptions.ConnectionError:
         yield "\n\n**Connection Error:** Ollama is not running."
 
-def answer(question, retriever, k=3):
+def answer(question, retriever, k=3, model=LLM_MODEL, think=None):
     question = question.strip(' "\'')
     chunks = retriever.search(question, k)
     if not chunks:
@@ -68,7 +74,13 @@ def answer(question, retriever, k=3):
     full_prompt = f"{SYSTEM_PROMPT}\n\nCONTEXT:\n{context}\n\nQUESTION: {question}"
 
     try:
-        text = call_llm(full_prompt).strip()
+        if model == LLM_MODEL and think is None:
+            raw = call_llm(full_prompt)
+        elif think is None:
+            raw = call_llm(full_prompt, model=model)
+        else:
+            raw = call_llm(full_prompt, model=model, think=think)
+        text = raw.strip()
     except Exception as e:
         return {"answer": f"LLM call failed: {str(e)}", "sources": []}
 
@@ -88,7 +100,7 @@ def is_refusal(text):
     return cleaned.startswith(REFUSAL.lower().rstrip("."))
 
 
-def stream_answer(question, retriever, k=3):
+def stream_answer(question, retriever, k=3, model=LLM_MODEL):
     question = question.strip(' "\'')
     chunks = retriever.search(question, k)
 
@@ -103,7 +115,7 @@ def stream_answer(question, retriever, k=3):
     # Ollama streams a few characters at a time ("Not", " found", ...), so a
     # single token can't reveal a refusal. Hold back tokens until there is
     # enough text to tell, then decide before sending sources.
-    token_stream = stream_llm(full_prompt)
+    token_stream = stream_llm(full_prompt) if model == LLM_MODEL else stream_llm(full_prompt, model=model)
     held = []
     held_text = ""
     for token in token_stream:

@@ -30,7 +30,7 @@ def _build_retriever():
     return Retriever()
 
 
-def score_generation(q, retriever, k=DEFAULT_K, answer_fn=answer):
+def score_generation(q, retriever, k=DEFAULT_K, answer_fn=answer, model=LLM_MODEL, think=None):
     """Run full RAG (retrieve + LLM) for one question and score the answer."""
     qid = q["id"]
     expected = q.get("expected_sources") or []
@@ -38,7 +38,12 @@ def score_generation(q, retriever, k=DEFAULT_K, answer_fn=answer):
     should_refuse = q.get("should_refuse", False)
 
     try:
-        resp = answer_fn(q["question"], retriever, k)
+        if model == LLM_MODEL and think is None:
+            resp = answer_fn(q["question"], retriever, k)
+        elif think is None:
+            resp = answer_fn(q["question"], retriever, k, model=model)
+        else:
+            resp = answer_fn(q["question"], retriever, k, model=model, think=think)
     except Exception as e:
         return {"id": qid, "category": q.get("category", "?"), "error": str(e)}
 
@@ -127,7 +132,7 @@ def _sha256(path):
         return "unavailable (run chunk.py first)"
 
 
-def provenance_header(n_questions, k):
+def provenance_header(n_questions, k, model=LLM_MODEL):
     ref_file = ROOT / "data" / "docs_ref.txt"
     ref = ref_file.read_text().strip() if ref_file.exists() else "unknown"
     return "\n".join([
@@ -136,7 +141,7 @@ def provenance_header(n_questions, k):
         f"Run at: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
         f"Questions: {n_questions} (eval/questions.json)",
         f"Retriever: BM25 + {EMBEDDING_MODEL} + {RERANKER_MODEL}, k={k}",
-        f"Generator: Ollama {LLM_MODEL} (temperature=0.0)",
+        f"Generator: Ollama {model} (temperature=0.0)",
         f"Docs ref: {ref}",
         f"data/chunks.json SHA-256: {_sha256(ROOT / 'data' / 'chunks.json')}",
         "",
@@ -144,7 +149,7 @@ def provenance_header(n_questions, k):
     ])
 
 
-def _run(k=DEFAULT_K, limit=None):
+def _run(k=DEFAULT_K, limit=None, model=LLM_MODEL, think=None):
     with open(QUESTIONS_PATH, encoding="utf-8") as f:
         questions = json.load(f)
     if limit is not None:
@@ -156,7 +161,7 @@ def _run(k=DEFAULT_K, limit=None):
     start = time.monotonic()
 
     for idx, q in enumerate(questions, start=1):
-        rows.append(score_generation(q, retriever, k=k))
+        rows.append(score_generation(q, retriever, k=k, model=model, think=think))
         elapsed = time.monotonic() - start
         remaining = total - idx
         eta = (elapsed / idx) * remaining
@@ -235,18 +240,21 @@ def _run(k=DEFAULT_K, limit=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--k", type=int, default=DEFAULT_K, help="chunks to retrieve per question")
+    ap.add_argument("--model", default=LLM_MODEL, help="Ollama model name to evaluate")
+    ap.add_argument("--no-think", action="store_true", help="send think=false to Ollama")
     ap.add_argument("--limit", type=int, default=None, help="only evaluate the first N questions")
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="where to save the report")
     ap.add_argument("--no-save", action="store_true", help="print only, write no file")
     args = ap.parse_args()
 
+    think = False if args.no_think else None
     tee = _Tee(sys.stdout)
     with contextlib.redirect_stdout(tee):
-        n_questions = _run(k=args.k, limit=args.limit)
+        n_questions = _run(k=args.k, limit=args.limit, model=args.model, think=think)
 
     if not args.no_save:
         with open(args.out, "w", encoding="utf-8") as f:
-            f.write(provenance_header(n_questions, args.k))
+            f.write(provenance_header(n_questions, args.k, model=args.model))
             f.write("".join(tee.parts))
         print(f"\nSaved report to {args.out}")
 

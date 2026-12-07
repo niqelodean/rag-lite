@@ -1,6 +1,6 @@
 RAG-lite retrieval evaluation
 =============================
-Run at: 2026-12-04 12:56 UTC
+Run at: 2026-12-07 08:16 UTC
 Questions: 50 (eval/questions.json)
 Retriever: BM25 + BAAI/bge-small-en-v1.5, RRF_K=60, k=5, MIN_SCORE=1.0, MIN_SIMILARITY=0.0
 Docs ref: 203b1554d011d6cc8c7ea07c8a413340f149b70a
@@ -12,15 +12,15 @@ Loading reranker cross-encoder/ms-marco-MiniLM-L-6-v2...
 ANSWERABLE QUESTIONS
 category                  n    h@1    h@3    h@5    mrr    r@5   ev@5
 ---------------------------------------------------------------------
-overall                  42   0.62   0.81   0.91   0.72   0.89   0.81
-ambiguous_or_short        6   0.33   0.50   0.67   0.43   0.67   0.50
-multi_chunk               6   0.83      1      1   0.89   1.00   0.67
-paraphrase                6   0.33   0.67   0.83   0.51   0.75   0.67
+overall                  42   0.64   0.83   0.95   0.76   0.91   0.88
+ambiguous_or_short        6   0.50   0.50   0.67   0.54   0.67   0.67
+multi_chunk               6   0.83   0.83      1   0.87   0.92   0.83
+paraphrase                6   0.17   0.83      1   0.49   0.92   0.67
 rare_term                 6   0.83   0.83      1   0.88   1.00      1
-single_fact              18   0.67   0.89   0.94   0.79   0.94   0.94
+single_fact              18   0.72   0.94      1   0.84   0.94      1
 
 SHOULD_REFUSE (raw scores, pre-MIN_SCORE)
-  n=8  raw_min=9.08  raw_median=12.71  raw_max=18.36  post_min_filter_top=-0.02  empty_rate=0.0
+  n=8  raw_min=9.08  raw_median=12.71  raw_max=18.36  post_min_filter_top=0.8  empty_rate=0.0
 
   Separation: answerable raw_min=7.49 vs refuse raw_max=18.36
   → observed score ranges overlap; MIN_SCORE alone cannot separate all answerable and refuse queries in this sample.
@@ -34,8 +34,6 @@ SHOULD_REFUSE (raw scores, pre-MIN_SCORE)
     q049: 13.90
     q050: 9.08
 
-Misses (4):
-  q015     [single_fact         ] raw_top=11.23
-  q022     [paraphrase          ] raw_top=12.85
+Misses (2):
   q039     [ambiguous_or_short  ] raw_top=8.02
   q042     [ambiguous_or_short  ] raw_top=7.49

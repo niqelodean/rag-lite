@@ -59,7 +59,8 @@ RRF_K = 60
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-RERANK_CANDIDATES = 25
+RERANK_CANDIDATES = 10
+RERANK_WEIGHT = 0.75
 
 
 class SentenceTransformerEmbedder:
@@ -236,18 +237,20 @@ class Retriever:
 
         merged = sorted(rrf_scores.items(), key=lambda x: (-x[1], x[0]))
 
-        # 4. Optional cross-encoder reranking over top RRF candidates.
+        # 4. Optional cross-encoder reranking blended with RRF over top candidates.
         if self.reranker is not None and merged:
             candidates = merged[: max(k, RERANK_CANDIDATES)]
             pairs = [(query, self.chunks[i]["text"]) for i, _ in candidates]
-            rerank_scores = self.reranker.predict(pairs)
-            merged = [
-                (i, float(score))
-                for (i, _), score in sorted(
-                    zip(candidates, rerank_scores),
-                    key=lambda item: (-float(item[1]), item[0][0]),
-                )
-            ]
+            rerank_scores = [float(s) for s in self.reranker.predict(pairs)]
+            rrf_vals = [s for _, s in candidates]
+            r_min, r_max = min(rrf_vals), max(rrf_vals)
+            c_min, c_max = min(rerank_scores), max(rerank_scores)
+            blended = []
+            for (i, rrf_score), ce_score in zip(candidates, rerank_scores):
+                r_norm = (rrf_score - r_min) / (r_max - r_min) if r_max > r_min else 1.0
+                c_norm = (ce_score - c_min) / (c_max - c_min) if c_max > c_min else 1.0
+                blended.append((i, RERANK_WEIGHT * c_norm + (1.0 - RERANK_WEIGHT) * r_norm))
+            merged = sorted(blended, key=lambda item: (-item[1], item[0]))
 
         # 5. Prefer one chunk per source; fill any remaining slots afterwards.
         results = []

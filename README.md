@@ -19,17 +19,17 @@ Ingest → Chunk → Hybrid Retrieve (BM25 + BAAI/bge-small-en-v1.5) → RRF →
 
 - **[`ingest.py`](ingest.py)** downloads Markdown files under `docs/` from `vllm-project/vllm` at the pinned commit `203b1554d011d6cc8c7ea07c8a413340f149b70a` (override with `--ref <sha>`), skipping `*.template.md` scaffolding while keeping `*.inc.md` fragments, and records the commit in `data/docs_ref.txt`.
 - **[`chunk.py`](chunk.py)** strips MkDocs-only syntax (front matter, `--8<--` include directives, HTML comments, image lines) while rewriting admonitions and tabs into searchable labels, drops non-doc folders (`api/`, `community/`, `governance/`, `examples/`, `mkdocs/`, `assets/`), top-level `README.md`, and `*.template.md`, splits on `##`/`###` headings (ignoring fenced code blocks), breaks long sections on blank lines then single lines (`MAX_CHARS = 1500`), merges tiny pieces (`MIN_CHARS = 150`), and writes **2,822 chunks across 243 sources** to `data/chunks.json`.
-- **[`retrieve.py`](retrieve.py)** combines BM25 (`rank-bm25` with custom stopword removal, `MIN_SCORE = 1.0`) and `BAAI/bge-small-en-v1.5` cosine similarity (`MIN_SIMILARITY = 0.0`, with BGE query prefixing) via Reciprocal Rank Fusion (`RRF_K = 60`), reranks the top `25` candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2`, and prefers one chunk per source file before filling remaining slots. Normalized chunk embeddings and a SHA-256 fingerprint of model + chunk texts are cached in `data/embeddings.npz`.
+- **[`retrieve.py`](retrieve.py)** combines BM25 (`rank-bm25` with custom stopword removal, `MIN_SCORE = 1.0`) and `BAAI/bge-small-en-v1.5` cosine similarity (`MIN_SIMILARITY = 0.0`, with BGE query prefixing) via Reciprocal Rank Fusion (`RRF_K = 60`), reranks the top `10` candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2` blended with RRF (`0.75` cross-encoder + `0.25` RRF), and prefers one chunk per source file before filling remaining slots. Normalized chunk embeddings and a SHA-256 fingerprint of model + chunk texts are cached in `data/embeddings.npz`.
 - **[`ask.py`](ask.py)** builds numbered source context and queries local Ollama (`qwen2.5:3b`, `temperature = 0.0`, `num_predict = 256`) with a strict prompt instructing it to reply exactly `Not found in the docs.` when the answer is absent. Both `answer()` and `stream_answer()` normalize refusals and suppress sources on refusal.
 - **[`main.py`](main.py) & [`index.html`](index.html)** serve the FastAPI backend and a single-page UI with streaming NDJSON responses, light/dark theme persistence, and `marked` + `DOMPurify` Markdown rendering.
 
 ## Features
 
 - **Hybrid search:** Combines BM25 keyword matching with `BAAI/bge-small-en-v1.5` semantic embeddings to handle both exact CLI flags/env vars and paraphrased questions.
-- **RRF + Cross-Encoder reranking:** Fuses BM25 and semantic rankings (`1 / (RRF_K + rank)`), reranks the top 25 candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2`, and applies source diversity deduplication.
+- **RRF + Cross-Encoder reranking:** Fuses BM25 and semantic rankings (`1 / (RRF_K + rank)`), blends normalized cross-encoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`) and RRF scores (`0.75 / 0.25`) over the top 10 candidates, and applies source diversity deduplication.
 - **Embedding cache:** Automatically reuses `data/embeddings.npz` unless the chunk texts or embedding model change.
 - **Streaming & LLM-layer refusal:** `/ask/stream` buffers the opening tokens to detect refusals before emitting source citations; both `/ask` and `/ask/stream` return no sources when refusing.
-- **Evaluation & test suite:** 50-question retrieval and end-to-end generation/refusal suites in `eval/` (42 answerable across 5 categories + 8 out-of-scope refusal questions) and 95 unit tests in `tests/` runnable without `torch` or `sentence-transformers`.
+- **Evaluation & test suite:** 50-question retrieval and end-to-end generation/refusal suites in `eval/` (42 answerable across 5 categories + 8 out-of-scope refusal questions) and 96 unit tests in `tests/` runnable without `torch` or `sentence-transformers`.
 
 ## Getting Started
 
@@ -97,7 +97,7 @@ pip install -r requirements-test.txt
 pytest
 ```
 
-All **95 tests** across [`tests/`](tests/) cover chunking, retrieval/RRF/reranking/cache invalidation, question validation, similarity reporting, ingestion path filtering, retrieval and generation evaluation scoring, and refusal handling.
+All **96 tests** across [`tests/`](tests/) cover chunking, retrieval/RRF/reranking/cache invalidation, question validation, similarity reporting, ingestion path filtering, retrieval and generation evaluation scoring, and refusal handling.
 
 ## Evaluation
 
@@ -117,12 +117,12 @@ Retrieval results on the vLLM corpus (`k = 5`, 42 answerable questions, 2,822 ch
 
 | Metric | BM25 only* | Hybrid (BGE-small + RRF + Rerank) |
 | --- | ---: | ---: |
-| Hit @ 1 | 0.50 | **0.62** |
-| Hit @ 3 | 0.86 | 0.81 |
-| Hit @ 5 | 0.93 | 0.91 |
-| MRR | 0.66 | **0.72** |
-| Recall @ 5 | 0.87 | **0.89** |
-| Evidence @ 5 | 0.81 | **0.81** |
+| Hit @ 1 | 0.50 | **0.64** |
+| Hit @ 3 | 0.86 | 0.83 |
+| Hit @ 5 | 0.93 | **0.95** |
+| MRR | 0.66 | **0.76** |
+| Recall @ 5 | 0.87 | **0.91** |
+| Evidence @ 5 | 0.81 | **0.88** |
 
 *[`eval/bm25_only.py`](eval/bm25_only.py) reports the same metrics as `runeval.py` using the same chunks and `MIN_SCORE = 1.0` without loading `BAAI/bge-small-en-v1.5` or the reranker.*
 
@@ -130,13 +130,13 @@ Hybrid + rerank Hit@5 by category:
 
 | Category | n | Hit@1 | Hit@3 | Hit@5 | MRR | Recall@5 | Evidence@5 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `single_fact` | 18 | 0.67 | 0.89 | 0.94 | 0.79 | 0.94 | 0.94 |
+| `single_fact` | 18 | 0.72 | 0.94 | 1.00 | 0.84 | 0.94 | 1.00 |
 | `rare_term` | 6 | 0.83 | 0.83 | 1.00 | 0.88 | 1.00 | 1.00 |
-| `multi_chunk` | 6 | 0.83 | 1.00 | 1.00 | 0.89 | 1.00 | 0.67 |
-| `ambiguous_or_short` | 6 | 0.33 | 0.50 | 0.67 | 0.43 | 0.67 | 0.50 |
-| `paraphrase` | 6 | 0.33 | 0.67 | 0.83 | 0.51 | 0.75 | 0.67 |
+| `multi_chunk` | 6 | 0.83 | 0.83 | 1.00 | 0.87 | 0.92 | 0.83 |
+| `ambiguous_or_short` | 6 | 0.50 | 0.50 | 0.67 | 0.54 | 0.67 | 0.67 |
+| `paraphrase` | 6 | 0.17 | 0.83 | 1.00 | 0.49 | 0.92 | 0.67 |
 
-Four answerable questions miss at `k = 5` in hybrid + rerank search: `q015` (`single_fact`), `q022` (`paraphrase`), `q039` (`ambiguous_or_short`), and `q042` (`ambiguous_or_short`).
+Only two answerable questions miss at `k = 5` in hybrid + rerank search: `q039` (`ambiguous_or_short`) and `q042` (`ambiguous_or_short`).
 
 **Hybrid search matches BM25 overall on this corpus.** Because many vLLM queries include exact CLI flags or environment variables, BM25 already performs strongly (and matches or edges out hybrid on `Hit@3` and `paraphrase` here). On the earlier FastAPI corpus in [`eval/archive-fastapi/`](eval/archive-fastapi/), hybrid search raised Hit@5 from 0.81 to 0.95 and paraphrase Hit@5 from 0.33 to 0.83.
 

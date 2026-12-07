@@ -302,7 +302,19 @@ def test_reranker_reorders_candidates(chunks_path):
     r = Retriever(str(chunks_path), embedder=BagOfWordsEmbedder(), reranker=FakeReranker())
     results = r.search("cors testing", k=3)
     assert results[0]["source"] == "tutorial/testing.md"
-    assert results[0]["score"] == 10.0
+    assert 0.0 < results[0]["score"] <= 1.0
+
+
+def test_reranker_blends_with_rrf_on_tie(chunks_path):
+    class TieReranker:
+        def predict(self, pairs):
+            return [0.5 for _ in pairs]
+
+    r = Retriever(str(chunks_path), embedder=BagOfWordsEmbedder(), reranker=TieReranker())
+    baseline = Retriever(str(chunks_path), embedder=BagOfWordsEmbedder(), reranker=False)
+    assert [x["source"] for x in r.search("path parameters", k=3)] == [
+        x["source"] for x in baseline.search("path parameters", k=3)
+    ]
 
 
 def test_reranker_false_disables_reranking(chunks_path):
